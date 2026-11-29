@@ -213,11 +213,11 @@ final class CareRoom {
             if clipped.contains(i) || r.clawValue < 8 { say("Die Krallen \(paw.0) sind schon kurz.", ok: true, duration: 2); return }
             if game.clipClaws(rabbitID, stress: stress) {
                 clipped.insert(i)
-                stress = min(1, stress + 0.12)
+                stress = min(1, stress + (game.stage(.pflegeraum) >= 1 ? 0.06 : 0.12))
                 spawn(.snip, at: screen(paw.1), count: 4, color: Color(hex: 0xE9E1CF))
                 say(clipped.count == 4 ? "Alle Krallen geschnitten! 🐾" : "Krallen \(paw.0) geschnitten.", ok: true, duration: 2)
             } else {
-                stress = min(1, stress + 0.08)
+                stress = min(1, stress + (game.stage(.pflegeraum) >= 1 ? 0.04 : 0.08))
                 wriggleUntil = clock + 0.6
                 say("Es zappelt! Streicheln oder ein Leckerli beruhigt.", ok: false)
             }
@@ -232,6 +232,8 @@ final class CareRoom {
                 game.checkup(rabbitID)
             }
             checked.insert(part.0)
+            // Otoskop (Ausstattung Stufe 3): ein Check zeigt alles
+            if game.stage(.pflegeraum) >= 3 { checked.formUnion(Self.parts.map(\.0)) }
             let r2 = rabbit ?? r
             switch part.0 {
             case "zaehne":
@@ -339,7 +341,7 @@ struct CareRoomView: View {
             }
             Spacer()
             if let r, (r.illness != nil && r.illnessFound == true) || r.teethValue >= 85 {
-                let cost = r.illness?.cost ?? 15
+                let cost = game.vetCost(r)
                 Button { _ = game.treat(r.id) } label: {
                     Label("\(GardenGame.vetName) rufen: \(r.illness?.title ?? "Zähne kürzen") – \(cost) ★", systemImage: "cross.case.fill")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.white)

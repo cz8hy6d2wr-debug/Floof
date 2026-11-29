@@ -23,6 +23,7 @@ struct GardenView: View {
     @State private var showsStation = GardenDemo.isActive && GardenDemo.screen == "station"
     @State private var showsAdoption = GardenDemo.isActive && GardenDemo.screen == "adoption"
     @State private var showsHoppelgram = false
+    @State private var showsCarePlan = GardenDemo.isActive && GardenDemo.screen == "careplan"
     /// Faltbares iPhone aufgeklappt (Innendisplay ~4:3): Bedienung links und rechts vom Falz.
     @State private var unfolded = false
     /// Zwischenraum über dem Falz – hier liegt kein Knopf und kein Text.
@@ -96,6 +97,7 @@ struct GardenView: View {
         .sheet(isPresented: $showsStation) { StationSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsAdoption) { AdoptionSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsHoppelgram) { HoppelgramSheet(game: game).presentationSizing(.form) }
+        .sheet(isPresented: $showsCarePlan) { CarePlanSheet(game: game).presentationSizing(.form) }
         .sheet(item: Binding(get: { game.photoResult }, set: { game.photoResult = $0 })) { photo in
             PhotoSheet(game: game, photo: photo).presentationSizing(.form)
         }
@@ -218,7 +220,7 @@ struct GardenView: View {
             Spacer(minLength: 0)
             CountButton(symbol: "checklist", count: game.claimableQuests, label: "Aufgaben") { showsStation = true }
             CountButton(symbol: "envelope.fill", count: game.adopters.count, label: "Vermittlung") { showsAdoption = true }
-            CountButton(symbol: "camera.aperture", count: 0, label: "Hoppelgram") { showsHoppelgram = true }
+            CountButton(symbol: "list.clipboard.fill", count: game.urgentCount, label: "Pflegeplan") { showsCarePlan = true }
         }
     }
 
@@ -487,27 +489,6 @@ private struct RabbitCard: View {
     @State private var confirmKeep = false
     @State private var showsCare = false
 
-    /// Pflege: Krallen, Zähne, Ohren und Augen – mit Hinweis, wenn etwas fällig ist.
-    private var careButton: some View {
-        Button { showsCare = true } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "cross.case.fill")
-                Text("Pflegeraum: bürsten, Krallen, Check").lineLimit(1)
-                Spacer(minLength: 0)
-                if !rabbit.isHealthy || rabbit.illnessFound == true {
-                    Text(careHint).font(.caption.weight(.bold)).foregroundStyle(MTheme.carrot).lineLimit(1)
-                }
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-            }
-            .font(.footnote.weight(.semibold))
-            .padding(.horizontal, 12).frame(height: 34)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .fullScreenCover(isPresented: $showsCare) { CareRoomView(game: game, rabbitID: rabbit.id) }
-    }
-
     private var careHint: String {
         if rabbit.illnessFound == true, let ill = rabbit.illness { return ill.title }
         if rabbit.clawValue >= 60 { return "Krallen lang" }
@@ -517,137 +498,87 @@ private struct RabbitCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                RabbitPortrait(look: rabbit.look, size: 58)
-                    .background(Circle().fill(rabbit.rarity.color.opacity(rabbit.rarity == .gewoehnlich ? 0.18 : 0.32)))
-                    .overlay(Circle().strokeBorder(rabbit.rarity.color.opacity(0.7), lineWidth: rabbit.rarity >= .superSelten ? 2 : 0))
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(rabbit.isVisitor ? "Neuankömmling" : rabbit.name)
-                            .font(MTheme.title(21))
-                        if !rabbit.isVisitor {
-                            Button(action: onRename) {
-                                Image(systemName: "pencil").font(.footnote.weight(.bold))
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Umbenennen")
-                        }
-                    }
-                    HStack(spacing: 6) {
-                        RarityBadge(rarity: rabbit.rarity)
-                        Text(rabbit.look.description)
-                            .font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    if !compact {
-                        Text("\(rabbit.personality.title.capitalized) – \(rabbit.personality.hint)")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            header
+
+            if rabbit.isVisitor, let wish = rabbit.wish {
+                let done = rabbit.wishFulfilled == true
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: done ? "checkmark.seal.fill" : wish.symbol)
+                        .font(.title3).foregroundStyle(done ? MTheme.leaf : MTheme.carrot).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(done ? "Wunsch erfüllt" : "Wunsch: \(wish.text)").font(.subheadline.weight(.semibold))
+                        Text(done ? "Jetzt noch etwas Vertrauen – dann zieht es ein." : wish.hint)
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Spacer(minLength: 0)
-                Button { game.selectedID = nil } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title2).symbolRenderingMode(.hierarchical)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background((done ? MTheme.leaf : MTheme.carrot).opacity(0.12), in: .rect(cornerRadius: 14))
+            }
+
+            // Bedürfnisse auf einen Blick
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                if rabbit.isVisitor {
+                    NeedTile(title: "Vertrauen", symbol: "heart.fill", value: rabbit.trust / 100, good: rabbit.trust >= 60)
+                }
+                NeedTile(title: "Satt", symbol: "fork.knife", value: rabbit.hunger / 100, good: rabbit.hunger >= 55)
+                NeedTile(title: "Laune", symbol: "face.smiling", value: rabbit.mood / 100, good: rabbit.mood >= 60)
+                if !rabbit.isVisitor {
+                    NeedTile(title: "Energie", symbol: "bolt.fill", value: rabbit.energy / 100, good: rabbit.energy >= 25)
+                }
+                NeedTile(title: "Fell", symbol: "comb.fill", value: rabbit.coatValue / 100, good: rabbit.coatValue >= 50)
+                NeedTile(title: "Krallen", symbol: "scissors", value: 1 - rabbit.clawValue / 100, good: rabbit.clawValue < 60)
+                NeedTile(title: "Zähne", symbol: "mouth.fill", value: 1 - rabbit.teethValue / 100, good: rabbit.teethValue < 60)
+            }
+
+            // Wichtigstes Bedürfnis oder Status
+            Group {
+                if let need = game.needs(of: rabbit).first {
+                    Label { Text(need.title).bold() + Text(" – \(need.how)") } icon: { Image(systemName: need.symbol) }
+                        .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
+                } else {
+                    Label(rabbit.isReady ? "Vermittlungsbereit – zeig es auf Hoppelgram!" : "Alles bestens 💚",
+                          systemImage: rabbit.isReady ? "house.and.flag.fill" : "checkmark.seal.fill")
+                        .foregroundStyle(MTheme.leaf)
+                }
+            }
+            .font(.footnote)
+            .lineLimit(2)
+
+            // Aktionen
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(game.availableFoods) { kind in
+                        Button { game.feed(rabbit.id, kind: kind) } label: {
+                            Label("\(kind.title) (\(game.inventory[kind]))", systemImage: kind.symbol)
+                        }
+                        .disabled(game.inventory[kind] == 0)
+                    }
+                } label: {
+                    ActionTile(title: "Füttern", symbol: "fork.knife", tint: MTheme.carrot)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("Karte schließen")
-            }
-
-            if rabbit.isVisitor {
-                StatBar(title: "Vertrauen", symbol: "heart.fill", value: rabbit.trust, tint: rabbit.rarity.color)
-                if let wish = rabbit.wish {
-                    let done = rabbit.wishFulfilled == true
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: done ? "checkmark.seal.fill" : wish.symbol)
-                            .font(.title3)
-                            .foregroundStyle(done ? MTheme.leaf : MTheme.carrot)
-                            .frame(width: 30)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(done ? "Wunsch erfüllt" : "Wunsch: \(wish.text)")
-                                .font(.subheadline.weight(.semibold))
-                            Text(done ? "Jetzt noch etwas Vertrauen – dann zieht es ein." : wish.hint)
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(10)
-                    .background((done ? MTheme.leaf : MTheme.carrot).opacity(0.12), in: .rect(cornerRadius: 14))
-                } else {
-                    Text(visitorHint)
-                        .font(.footnote).foregroundStyle(.secondary)
+                Button { showsCare = true } label: {
+                    ActionTile(title: "Pflegeraum", symbol: "cross.case.fill", tint: MTheme.leaf,
+                               badge: rabbit.isHealthy && rabbit.illnessFound != true ? nil : careHint)
                 }
-                careButton
-            } else {
-                HStack(spacing: 10) {
-                    StatBar(title: "Satt", symbol: "fork.knife", value: rabbit.hunger, tint: Color(hex: 0xE2722B))
-                    StatBar(title: "Laune", symbol: "face.smiling", value: rabbit.mood, tint: Color(hex: 0xE0A82E))
-                    StatBar(title: "Energie", symbol: "bolt.fill", value: rabbit.energy, tint: Color(hex: 0x5E9BD6))
-                    StatBar(title: "Fell", symbol: "comb.fill", value: rabbit.coatValue, tint: Color(hex: 0xB0855A))
+                .buttonStyle(.plain)
+                Button { game.takePhoto(of: rabbit.id) } label: {
+                    ActionTile(title: "Foto", symbol: "camera.fill", tint: Color(hex: 0x3F8FE0))
                 }
-                HStack(spacing: 3) {
-                    ForEach(0..<5) { k in
-                        Image(systemName: rabbit.friendship >= Double(k + 1) * 20 - 10 ? "heart.fill" : "heart")
-                            .foregroundStyle(Color(hex: 0xF27A9B))
-                    }
-                    Text(status).font(.footnote).foregroundStyle(.secondary).padding(.leading, 6).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Label("\(rabbit.rarity.income)", systemImage: "star.fill")
-                        .font(.caption.weight(.bold)).foregroundStyle(MTheme.star)
-                        .accessibilityLabel("bringt \(rabbit.rarity.income) Sterne")
-                }
-                .font(.footnote)
-                if let partner = game.partnerName(of: rabbit) {
-                    Label("Unzertrennlich mit \(partner) – nur zusammen vermittelbar", systemImage: "heart.circle.fill")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F))
-                }
-                // Vermittlung oder für immer behalten
-                HStack(spacing: 8) {
-                    if rabbit.isKept {
-                        Label("Für immer zuhause", systemImage: "heart.circle.fill")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F))
-                    } else if rabbit.isReady {
-                        Label("Vermittlungsbereit", systemImage: "house.and.flag.fill")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(MTheme.leaf)
-                    } else if let hint = game.readinessHint(rabbit) {
-                        Text(hint).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                if !rabbit.isVisitor {
                     Button { confirmKeep = true } label: {
-                        Label(rabbit.isKept ? "Freigeben" : "Behalten", systemImage: rabbit.isKept ? "arrow.uturn.left" : "heart.fill")
-                            .font(.footnote.weight(.semibold))
-                            .padding(.horizontal, 12).frame(height: 32)
+                        ActionTile(title: rabbit.isKept ? "Freigeben" : "Behalten",
+                                   symbol: rabbit.isKept ? "arrow.uturn.left" : "heart.fill", tint: Color(hex: 0xE84A6F))
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color(hex: 0xF27A9B).opacity(rabbit.isKept ? 0.1 : 0.35)).interactive(), in: .capsule)
-                    Button { game.takePhoto(of: rabbit.id) } label: {
-                        Label("Foto", systemImage: "camera.fill").font(.footnote.weight(.semibold))
-                            .padding(.horizontal, 12).frame(height: 32)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(MTheme.carrot.opacity(0.35)).interactive(), in: .capsule)
-                }
-                careButton
-            }
-
-            HStack(spacing: 8) {
-                ForEach(game.availableFoods) { kind in
-                    Button { game.feed(rabbit.id, kind: kind) } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: kind.symbol).foregroundStyle(kind.tint)
-                            Text("\(game.inventory[kind])").monospacedDigit()
-                        }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .opacity(game.inventory[kind] > 0 ? 1 : 0.45)
-                    .accessibilityLabel("\(kind.title) geben, \(game.inventory[kind]) übrig")
                 }
             }
         }
         .padding(14)
-        .glassEffect(.regular.tint(.white.opacity(0.2)), in: .rect(cornerRadius: 26))
+        .glassEffect(.regular.tint(.white.opacity(0.22)), in: .rect(cornerRadius: 26))
+        .fullScreenCover(isPresented: $showsCare) { CareRoomView(game: game, rabbitID: rabbit.id) }
         .confirmationDialog(rabbit.isKept ? "\(rabbit.name) wieder zur Vermittlung freigeben?" : "\(rabbit.name) für immer behalten?",
                             isPresented: $confirmKeep, titleVisibility: .visible) {
             Button(rabbit.isKept ? "Zur Vermittlung freigeben" : "Für immer behalten 💛") { game.setKept(rabbit.id, !rabbit.isKept) }
@@ -655,6 +586,46 @@ private struct RabbitCard: View {
         } message: {
             Text(rabbit.isKept ? "Es zieht zurück in die Station und kann vermittelt werden."
                  : "Es zieht in dein eigenes Gehege (\(game.keptRabbits.count)/\(game.keepCapacity) belegt), wird nicht vermittelt, bringt doppelt Sterne und beruhigt Neuankömmlinge.")
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 12) {
+            RabbitPortrait(look: rabbit.look, size: 60)
+                .background(Circle().fill(rabbit.rarity.color.opacity(rabbit.rarity == .gewoehnlich ? 0.16 : 0.3)))
+                .overlay(Circle().strokeBorder(rabbit.rarity.color.opacity(0.7), lineWidth: rabbit.rarity >= .superSelten ? 2 : 0))
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(rabbit.isVisitor ? "Neuankömmling" : rabbit.name).font(MTheme.title(21)).lineLimit(1)
+                    if !rabbit.isVisitor {
+                        Button(action: onRename) { Image(systemName: "pencil").font(.footnote.weight(.bold)) }
+                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Umbenennen")
+                    }
+                }
+                HStack(spacing: 6) {
+                    RarityBadge(rarity: rabbit.rarity)
+                    StatusTag(rabbit: rabbit)
+                }
+                Text(compact ? rabbit.look.description
+                     : "\(rabbit.look.description) · \(rabbit.personality.title)")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if !rabbit.isVisitor {
+                    HStack(spacing: 2) {
+                        ForEach(0..<5) { k in
+                            Image(systemName: rabbit.friendship >= Double(k + 1) * 20 - 10 ? "heart.fill" : "heart")
+                                .font(.caption2).foregroundStyle(Color(hex: 0xF27A9B))
+                        }
+                        if let partner = game.partnerName(of: rabbit) {
+                            Text("· 💞 \(partner)").font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F)).lineLimit(1)
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Button { game.selectedID = nil } label: {
+                Image(systemName: "xmark.circle.fill").font(.title2).symbolRenderingMode(.hierarchical)
+            }
+            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Karte schließen")
         }
     }
 
@@ -676,6 +647,62 @@ private struct RabbitCard: View {
         if rabbit.mood < 30 { return "langweilt sich" }
         if rabbit.mood > 85 { return "ist überglücklich" }
         return "fühlt sich wohl"
+    }
+}
+
+/// Kleine Kachel für ein Bedürfnis: Symbol, Name, Balken – grün wenn gut, orange wenn nicht.
+private struct NeedTile: View {
+    let title: String
+    let symbol: String
+    let value: Double
+    let good: Bool
+
+    var body: some View {
+        let tint = good ? MTheme.leaf : Color(hex: 0xE0782E)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
+                Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+                if !good { Image(systemName: "exclamationmark").font(.caption2.weight(.heavy)).foregroundStyle(tint) }
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.black.opacity(0.08))
+                    Capsule().fill(tint.gradient).frame(width: max(5, g.size.width * min(max(value, 0), 1)))
+                }
+            }
+            .frame(height: 6)
+        }
+        .padding(.horizontal, 9).padding(.vertical, 8)
+        .background(.white.opacity(0.35), in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(good ? "gut" : "braucht Pflege")
+    }
+}
+
+/// Aktionsknopf in der Karte.
+private struct ActionTile: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    var badge: String? = nil
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Image(systemName: symbol).font(.headline).foregroundStyle(tint)
+            Text(title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .overlay(alignment: .topTrailing) {
+            if badge != nil {
+                Circle().fill(Color(hex: 0xE74C3C)).frame(width: 9, height: 9).offset(x: -6, y: 5)
+            }
+        }
+        .contentShape(.rect)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        .accessibilityLabel(badge.map { "\(title), \($0)" } ?? title)
     }
 }
 
@@ -809,7 +836,53 @@ private struct GardenShop: View {
                     Text(game.season == .winter ? "Im Winter wächst kaum Gras – Heu und Zweige halten deine Kaninchen satt." : "")
                 }
 
-                Section("Zuhause") {
+                Section {
+                    ForEach(StationUpgrade.allCases) { u in
+                        let stage = game.stage(u)
+                        let next = stage + 1
+                        HStack(spacing: 12) {
+                            Image(systemName: u.symbol)
+                                .font(.title2).foregroundStyle(MTheme.leaf)
+                                .frame(width: 52, height: 52)
+                                .background(MTheme.leaf.opacity(0.12), in: .rect(cornerRadius: 14))
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(u.title).font(.headline)
+                                    if u.maxLevel > 1 {
+                                        HStack(spacing: 2) {
+                                            ForEach(0..<u.maxLevel, id: \.self) { i in
+                                                Capsule().fill(i < stage ? MTheme.leaf : Color.secondary.opacity(0.25))
+                                                    .frame(width: 10, height: 5)
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(next <= u.maxLevel ? u.effect(for: next) : u.effect(for: stage))
+                                    .font(.caption).foregroundStyle(.secondary)
+                                if stage > 0 && next <= u.maxLevel {
+                                    Text("Gebaut: Stufe \(stage)").font(.caption2.weight(.semibold)).foregroundStyle(MTheme.leaf)
+                                }
+                            }
+                            Spacer()
+                            if next > u.maxLevel {
+                                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(MTheme.leaf)
+                            } else if game.level < u.unlockLevel(for: next) {
+                                Label("Lv \(u.unlockLevel(for: next))", systemImage: "lock.fill")
+                                    .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                            } else {
+                                Button("\(u.price(for: next)) ★") { game.build(u) }
+                                    .buttonStyle(.glassProminent).tint(MTheme.star)
+                                    .disabled(stars < u.price(for: next))
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Station ausbauen")
+                } footer: {
+                    Text("Ausbauten sieht man auf der Wiese und sie machen die Station gemütlicher.")
+                }
+
+                Section("Haus-Stil") {
                     ForEach(HomeStyle.allCases) { style in
                         let owned = game.save.ownedHomes.contains(style)
                         let current = game.save.home == style

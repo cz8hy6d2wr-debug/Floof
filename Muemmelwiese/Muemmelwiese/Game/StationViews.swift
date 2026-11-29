@@ -163,10 +163,21 @@ struct AdoptionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var choosingFor: Adopter?
     @State private var chosen: Set<UUID> = []
+    @State private var tab = 0
 
     var body: some View {
         let _ = game.hudTick
         NavigationStack {
+            VStack(spacing: 0) {
+            Picker("Bereich", selection: $tab) {
+                Text("Anfragen (\(game.adopters.count))").tag(0)
+                Text("Hoppelgram").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            if tab == 1 {
+                HoppelgramFeed(game: game)
+            } else {
             List {
                 if game.adopters.isEmpty {
                     Section {
@@ -234,6 +245,8 @@ struct AdoptionSheet: View {
                         }
                     }
                 }
+            }
+            }
             }
             .navigationTitle("Vermittlung")
             .navigationBarTitleDisplayMode(.inline)
@@ -317,66 +330,75 @@ struct HoppelgramSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let _ = game.hudTick
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    HStack(spacing: 14) {
-                        Image("Logo").resizable().scaledToFill().frame(width: 64, height: 64).clipShape(.circle)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("@muemmelwiese").font(.headline)
-                            Text("Kaninchen-Auffangstation · Vermittlung mit Herz").font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
+            HoppelgramFeed(game: game)
+                .navigationTitle("Hoppelgram")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        }
+    }
+}
+
+/// Das Profil der Station mit allen Beiträgen.
+struct HoppelgramFeed: View {
+    let game: GardenGame
+
+    var body: some View {
+        let _ = game.hudTick
+        ScrollView {
+            VStack(spacing: 16) {
+                HStack(spacing: 14) {
+                    Image("Logo").resizable().scaledToFill().frame(width: 64, height: 64).clipShape(.circle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("@muemmelwiese").font(.headline)
+                        Text("Kaninchen-Auffangstation · Vermittlung mit Herz").font(.caption).foregroundStyle(.secondary)
                     }
-                    HStack {
-                        stat("\(game.posts.count)", "Beiträge")
-                        stat("\(game.followers)", "Follower")
-                        stat("\(game.posts.reduce(0) { $0 + $1.likes })", "Likes")
-                    }
-                    if game.posts.isEmpty {
-                        Text("Noch keine Beiträge. Wähle das Werkzeug „Foto“ und tipp auf einen Schützling – Luftsprünge und die goldene Stunde geben die besten Bilder.")
-                            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
-                    }
-                    ForEach(game.posts) { post in
-                        VStack(alignment: .leading, spacing: 8) {
-                            if let image = game.photoImage(post.photo) {
-                                Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 14))
-                                    .overlay(alignment: .topTrailing) {
-                                        if post.adopted {
-                                            Label("Vermittelt", systemImage: "house.and.flag.fill")
-                                                .font(.caption.weight(.bold)).foregroundStyle(.white)
-                                                .padding(.horizontal, 10).padding(.vertical, 5)
-                                                .background(MTheme.leaf, in: .capsule).padding(8)
-                                        }
-                                    }
-                            }
-                            HStack(spacing: 12) {
-                                Label("\(post.likes)", systemImage: "heart.fill").foregroundStyle(Color(hex: 0xE84A6F))
-                                Label("\(post.comments.count)", systemImage: "bubble.right.fill").foregroundStyle(.secondary)
-                                Spacer()
-                                HStack(spacing: 1) {
-                                    ForEach(0..<5) { i in
-                                        Image(systemName: i < post.stars ? "star.fill" : "star").font(.caption2).foregroundStyle(MTheme.star)
+                    Spacer()
+                }
+                HStack {
+                    stat("\(game.posts.count)", "Beiträge")
+                    stat("\(game.followers)", "Follower")
+                    stat("\(game.posts.reduce(0) { $0 + $1.likes })", "Likes")
+                }
+                if game.posts.isEmpty {
+                    Text("Noch keine Beiträge. Wähle das Werkzeug „Foto“ und tipp auf einen Schützling – Luftsprünge und die goldene Stunde geben die besten Bilder.")
+                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+                }
+                ForEach(game.posts) { post in
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let image = game.photoImage(post.photo) {
+                            Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 14))
+                                .overlay(alignment: .topTrailing) {
+                                    if post.adopted {
+                                        Label("Vermittelt", systemImage: "house.and.flag.fill")
+                                            .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                            .padding(.horizontal, 10).padding(.vertical, 5)
+                                            .background(MTheme.leaf, in: .capsule).padding(8)
                                     }
                                 }
-                            }
-                            .font(.subheadline.weight(.semibold))
-                            Text(post.caption).font(.subheadline)
-                            ForEach(post.comments.prefix(3), id: \.self) { c in
-                                Text(c).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Text(post.created.formatted(.relative(presentation: .named))).font(.caption2).foregroundStyle(.tertiary)
                         }
-                        .padding(12)
-                        .background(.background.secondary, in: .rect(cornerRadius: 18))
+                        HStack(spacing: 12) {
+                            Label("\(post.likes)", systemImage: "heart.fill").foregroundStyle(Color(hex: 0xE84A6F))
+                            Label("\(post.comments.count)", systemImage: "bubble.right.fill").foregroundStyle(.secondary)
+                            Spacer()
+                            HStack(spacing: 1) {
+                                ForEach(0..<5) { i in
+                                    Image(systemName: i < post.stars ? "star.fill" : "star").font(.caption2).foregroundStyle(MTheme.star)
+                                }
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        Text(post.caption).font(.subheadline)
+                        ForEach(post.comments.prefix(3), id: \.self) { c in
+                            Text(c).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(post.created.formatted(.relative(presentation: .named))).font(.caption2).foregroundStyle(.tertiary)
                     }
+                    .padding(12)
+                    .background(.background.secondary, in: .rect(cornerRadius: 18))
                 }
-                .padding(16)
             }
-            .navigationTitle("Hoppelgram")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+            .padding(16)
         }
     }
 
@@ -464,5 +486,198 @@ struct PhotoSheet: View {
             }
         }
         .presentationDetents([.large])
+    }
+}
+
+// MARK: - Pflegeplan: was braucht welches Kaninchen?
+
+/// Einfaches Umbruch-Layout für Chips.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 320
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > width, x > 0 { x = 0; y += rowH + spacing; rowH = 0 }
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+        }
+        return CGSize(width: width, height: y + rowH)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > bounds.maxX, x > bounds.minX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+        }
+    }
+}
+
+struct NeedChip: View {
+    let need: CareNeed
+
+    var body: some View {
+        Label(need.title, systemImage: need.symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background((need.urgent ? Color(hex: 0xE74C3C) : Color(hex: 0xF0A04B)).opacity(0.15), in: .capsule)
+    }
+}
+
+/// Statusabzeichen: Neuankömmling, vermittlungsbereit, eigenes Kaninchen …
+struct StatusTag: View {
+    let rabbit: GardenRabbit
+
+    private var info: (text: String, symbol: String, color: Color) {
+        if rabbit.isVisitor { return ("Neuankömmling", "sparkles", Color(hex: 0x3F8FE0)) }
+        if rabbit.isKept { return ("Für immer zuhause", "heart.circle.fill", Color(hex: 0xE84A6F)) }
+        if rabbit.isReady { return ("Vermittlungsbereit", "house.and.flag.fill", MTheme.leaf) }
+        return ("In Pflege", "cross.case.fill", Color(hex: 0x8E7A66))
+    }
+
+    var body: some View {
+        Label(info.text, systemImage: info.symbol)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(info.color)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(info.color.opacity(0.13), in: .capsule)
+    }
+}
+
+struct CarePlanSheet: View {
+    let game: GardenGame
+    @Environment(\.dismiss) private var dismiss
+    @State private var filter = 0
+    @State private var careFor: CareTarget?
+    @State private var expanded: UUID?
+
+    struct CareTarget: Identifiable { let id: UUID }
+    struct Row: Identifiable {
+        let rabbit: GardenRabbit
+        let needs: [CareNeed]
+        var id: UUID { rabbit.id }
+        var isUrgent: Bool { needs.contains(where: \.urgent) }
+    }
+
+    private var rows: [Row] {
+        game.save.rabbits.map { Row(rabbit: $0, needs: game.needs(of: $0)) }
+            .sorted { a, b in
+                let ua = a.needs.filter(\.urgent).count, ub = b.needs.filter(\.urgent).count
+                return ua != ub ? ua > ub : a.needs.count > b.needs.count
+            }
+    }
+
+    var body: some View {
+        let _ = game.hudTick
+        let all = rows
+        let urgent = all.filter(\.isUrgent)
+        let ready = all.filter { $0.rabbit.isReady }
+        let shown = filter == 1 ? urgent : (filter == 2 ? ready : all)
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 8) {
+                        summary("\(urgent.count)", "dringend", Color(hex: 0xE74C3C), "exclamationmark.triangle.fill")
+                        summary("\(all.filter { !$0.needs.isEmpty && !$0.isUrgent }.count)", "bald", Color(hex: 0xF0A04B), "clock.fill")
+                        summary("\(ready.count)", "bereit", MTheme.leaf, "house.and.flag.fill")
+                        summary("\(all.filter { $0.needs.isEmpty }.count)", "alles gut", Color(hex: 0x3F8FE0), "checkmark.seal.fill")
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                    Picker("Filter", selection: $filter) {
+                        Text("Alle").tag(0)
+                        Text("Dringend").tag(1)
+                        Text("Bereit").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                if shown.isEmpty {
+                    Section {
+                        Text(filter == 1 ? "Niemand braucht gerade dringend etwas. 💚" : "Hier ist gerade niemand.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                ForEach(shown) { row in
+                    let r = row.rabbit
+                    let needs = row.needs
+                    Section {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 12) {
+                                RabbitPortrait(look: r.look, size: 52)
+                                    .background(Circle().fill(r.rarity.color.opacity(0.15)))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(r.isVisitor ? "Neuankömmling" : r.name).font(.headline)
+                                        if game.partnerName(of: r) != nil { Text("💞").font(.caption) }
+                                    }
+                                    StatusTag(rabbit: r)
+                                }
+                                Spacer()
+                                if needs.isEmpty {
+                                    Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(MTheme.leaf)
+                                }
+                            }
+                            if needs.isEmpty {
+                                Text("Alles bestens 💚").font(.subheadline).foregroundStyle(MTheme.leaf)
+                            } else {
+                                FlowLayout { ForEach(needs) { NeedChip(need: $0) } }
+                                if expanded == r.id {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ForEach(needs) { n in
+                                            Label { Text("\(n.title): ").bold() + Text(n.how) } icon: { Image(systemName: n.symbol) }
+                                                .font(.caption)
+                                        }
+                                    }
+                                    .padding(10)
+                                    .background(.background.secondary, in: .rect(cornerRadius: 12))
+                                }
+                            }
+                            HStack(spacing: 8) {
+                                if !needs.isEmpty {
+                                    Button(expanded == r.id ? "Weniger" : "Was hilft?") {
+                                        withAnimation { expanded = expanded == r.id ? nil : r.id }
+                                    }
+                                    .buttonStyle(.glass)
+                                }
+                                Spacer()
+                                Button { game.tool = .hand; game.selectedID = r.id; dismiss() } label: {
+                                    Label("Zeigen", systemImage: "scope")
+                                }
+                                .buttonStyle(.glass)
+                                Button { careFor = CareTarget(id: r.id) } label: {
+                                    Label("Pflegeraum", systemImage: "cross.case.fill")
+                                }
+                                .buttonStyle(.glassProminent).tint(MTheme.leaf)
+                            }
+                            .font(.footnote.weight(.semibold))
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+            .navigationTitle("Pflegeplan")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+            .fullScreenCover(item: $careFor) { t in CareRoomView(game: game, rabbitID: t.id) }
+        }
+    }
+
+    private func summary(_ value: String, _ title: String, _ color: Color, _ symbol: String) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: symbol).font(.footnote).foregroundStyle(color)
+            Text(value).font(.title3.weight(.bold)).monospacedDigit()
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(color.opacity(0.1), in: .rect(cornerRadius: 12))
     }
 }

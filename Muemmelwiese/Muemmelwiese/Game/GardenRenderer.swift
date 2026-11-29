@@ -38,6 +38,7 @@ enum GardenRenderer {
         drawLawnBase(game, &ctx, size: size, top: top)
         drawGroundWeather(game, &ctx, size: size, top: top, time: time)
         drawHutch(game, &ctx, night: night)
+        drawStationAddons(game, &ctx)
         drawBed(game, &ctx, time: time)
 
         // Reihe für Reihe von hinten nach vorn: erst Dinge, dann die Halme der Reihe.
@@ -534,8 +535,36 @@ enum GardenRenderer {
             roof.addLine(to: CGPoint(x: c.x, y: body.minY - 30 * s))
             roof.addLine(to: CGPoint(x: body.maxX + 10 * s, y: body.minY + 4 * s))
             roof.closeSubpath()
-            ctx.fill(roof, with: .color(Color(hex: 0xB4503F)))
+            ctx.fill(roof, with: .linearGradient(Gradient(colors: [Color(hex: 0xC25A47), Color(hex: 0x9E4234)]),
+                                                 startPoint: CGPoint(x: c.x, y: body.minY - 30 * s), endPoint: CGPoint(x: c.x, y: body.minY + 4 * s)))
+            // Dachziegel-Reihen
+            ctx.drawLayer { l in
+                l.clip(to: roof)
+                var tiles = Path()
+                var ty = body.minY + 2 * s
+                var row = 0
+                while ty > body.minY - 30 * s {
+                    tiles.move(to: CGPoint(x: body.minX - 12 * s, y: ty)); tiles.addLine(to: CGPoint(x: body.maxX + 12 * s, y: ty))
+                    var tx = body.minX - 12 * s + (row % 2 == 0 ? 0 : 4 * s)
+                    while tx < body.maxX + 12 * s {
+                        tiles.move(to: CGPoint(x: tx, y: ty)); tiles.addLine(to: CGPoint(x: tx, y: ty - 6 * s))
+                        tx += 8 * s
+                    }
+                    ty -= 6 * s
+                    row += 1
+                }
+                l.stroke(tiles, with: .color(Color(hex: 0x7E3125).opacity(0.45)), lineWidth: 0.7)
+            }
             ctx.stroke(roof, with: .color(Color(hex: 0x86362A)), lineWidth: 2 * s)
+            // Holzmaserung
+            var grainLines = Path()
+            for k in 0..<10 {
+                let gy = body.minY + 4 * s + hash(k, 301) * (body.height - 8 * s)
+                let gx = body.minX + hash(k, 302) * body.width * 0.7
+                grainLines.move(to: CGPoint(x: gx, y: gy))
+                grainLines.addQuadCurve(to: CGPoint(x: gx + 14 * s, y: gy + 0.5), control: CGPoint(x: gx + 7 * s, y: gy - 1.5 * s))
+            }
+            ctx.stroke(grainLines, with: .color(Color(hex: 0x9C6E44).opacity(0.45)), lineWidth: 0.6)
             ctx.fill(archDoor(center: c.x + 12 * s, ground: c.y, width: 30 * s, height: 34 * s), with: .color(hole))
             ctx.fill(Path(roundedRect: win, cornerRadius: 3 * s), with: .color(Color(hex: 0x5D4636)))
 
@@ -652,6 +681,114 @@ enum GardenRenderer {
             let bowl = CGRect(x: c.x + 54 * s, y: c.y - 8 * s, width: 22 * s, height: 10 * s)
             ctx.fill(Path(ellipseIn: bowl), with: .color(Color(hex: 0x4F7FB0)))
             ctx.fill(Path(ellipseIn: bowl.insetBy(dx: 3 * s, dy: 2 * s)), with: .color(Color(hex: 0x9FD3F2)))
+        }
+    }
+
+    /// Ausbauten der Station sichtbar machen: Gehege, Heuballen, Quarantäne-Hütte, Wintergarten, Softbox.
+    @MainActor
+    static func drawStationAddons(_ game: GardenGame, _ ctx: inout GraphicsContext) {
+        let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
+        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let wood = Color(hex: 0xB48A62), woodDark = Color(hex: 0x7A5638)
+
+        // Wintergarten: Glasanbau rechts am Haus
+        if game.stage(.wintergarten) > 0 {
+            let g = CGRect(x: c.x + 46 * s, y: c.y - 40 * s, width: 30 * s, height: 40 * s)
+            ctx.fill(Path(g), with: .linearGradient(Gradient(colors: [Color(hex: 0xDDF0F8).opacity(0.75), Color(hex: 0xB8DCEB).opacity(0.55)]),
+                                                    startPoint: CGPoint(x: g.minX, y: g.minY), endPoint: CGPoint(x: g.maxX, y: g.maxY)))
+            var frame = Path(g)
+            frame.move(to: CGPoint(x: g.midX, y: g.minY)); frame.addLine(to: CGPoint(x: g.midX, y: g.maxY))
+            frame.move(to: CGPoint(x: g.minX, y: g.midY)); frame.addLine(to: CGPoint(x: g.maxX, y: g.midY))
+            ctx.stroke(frame, with: .color(.white), lineWidth: 1.6 * s)
+            var roof = Path()
+            roof.move(to: CGPoint(x: g.minX - 2 * s, y: g.minY)); roof.addLine(to: CGPoint(x: g.minX, y: g.minY - 8 * s))
+            roof.addLine(to: CGPoint(x: g.maxX + 3 * s, y: g.minY)); roof.closeSubpath()
+            ctx.fill(roof, with: .color(Color(hex: 0xCFE8F2).opacity(0.8)))
+            ctx.stroke(roof, with: .color(.white), lineWidth: 1.2 * s)
+            ctx.stroke(Path(CGRect(x: g.minX + 3 * s, y: g.minY + 3 * s, width: 6 * s, height: g.height * 0.6)),
+                       with: .color(.white.opacity(0.5)), lineWidth: 1)
+        }
+
+        // Gehege-Anbau: Freilaufgehege mit Holzpfosten und Drahtgitter, je Stufe länger
+        let pens = game.stage(.gehege)
+        if pens > 0 {
+            let x0 = c.x + (game.stage(.wintergarten) > 0 ? 80 : 50) * s
+            let w = (26 + CGFloat(pens) * 16) * s, h = 16 * s
+            let base = c.y + 2 * s
+            ctx.fill(Path(CGRect(x: x0, y: base - 4 * s, width: w, height: 8 * s)), with: .color(Color(hex: 0x6FA548).opacity(0.5)))
+            var mesh = Path()
+            var px = x0
+            while px <= x0 + w + 0.5 {
+                mesh.move(to: CGPoint(x: px, y: base)); mesh.addLine(to: CGPoint(x: px + 4 * s, y: base - h))
+                mesh.move(to: CGPoint(x: px + 4 * s, y: base)); mesh.addLine(to: CGPoint(x: px, y: base - h))
+                px += 4 * s
+            }
+            ctx.stroke(mesh, with: .color(Color(hex: 0x9AA0A6).opacity(0.6)), lineWidth: 0.6)
+            var rails = Path()
+            rails.move(to: CGPoint(x: x0, y: base - h)); rails.addLine(to: CGPoint(x: x0 + w, y: base - h))
+            rails.move(to: CGPoint(x: x0, y: base)); rails.addLine(to: CGPoint(x: x0 + w, y: base))
+            ctx.stroke(rails, with: .color(woodDark), lineWidth: 2 * s)
+            var post = x0
+            while post <= x0 + w + 0.5 {
+                ctx.fill(Path(roundedRect: CGRect(x: post - 1.6 * s, y: base - h - 3 * s, width: 3.2 * s, height: h + 4 * s), cornerRadius: 1),
+                         with: .color(wood))
+                post += 16 * s
+            }
+        }
+
+        // Eigenes Gehege: kleines Schild mit Herz
+        if game.stage(.eigenesGehege) > 0 {
+            let p = CGPoint(x: c.x - 52 * s, y: c.y - 6 * s)
+            ctx.fill(Path(CGRect(x: p.x - 1, y: p.y - 14 * s, width: 2 * s, height: 16 * s)), with: .color(woodDark))
+            ctx.fill(Path(roundedRect: CGRect(x: p.x - 9 * s, y: p.y - 22 * s, width: 18 * s, height: 11 * s), cornerRadius: 2 * s),
+                     with: .color(wood))
+            let heart = ctx.resolve(Text(Image(systemName: "heart.fill")).font(.system(size: 7 * s)).foregroundStyle(Color(hex: 0xE84A6F)))
+            ctx.draw(heart, at: CGPoint(x: p.x, y: p.y - 16.5 * s))
+        }
+
+        // Heuboden: Heuballen links am Haus, je Stufe einer mehr
+        for k in 0..<game.stage(.heuboden) {
+            let b = CGRect(x: c.x - 74 * s + CGFloat(k % 2) * 10 * s, y: c.y - 12 * s - CGFloat(k / 2) * 10 * s, width: 18 * s, height: 11 * s)
+            ctx.fill(Path(roundedRect: b, cornerRadius: 2 * s), with: .linearGradient(Gradient(colors: [Color(hex: 0xE3C66E), Color(hex: 0xC2A24C)]),
+                                                                                    startPoint: CGPoint(x: 0, y: b.minY), endPoint: CGPoint(x: 0, y: b.maxY)))
+            var straw = Path()
+            for i in 0..<5 {
+                let y = b.minY + CGFloat(i + 1) * b.height / 6
+                straw.move(to: CGPoint(x: b.minX + 1, y: y)); straw.addLine(to: CGPoint(x: b.maxX - 1, y: y + 0.5))
+            }
+            ctx.stroke(straw, with: .color(Color(hex: 0xA8893A).opacity(0.6)), lineWidth: 0.6)
+            var twine = Path()
+            twine.move(to: CGPoint(x: b.minX + b.width * 0.3, y: b.minY)); twine.addLine(to: CGPoint(x: b.minX + b.width * 0.3, y: b.maxY))
+            twine.move(to: CGPoint(x: b.minX + b.width * 0.7, y: b.minY)); twine.addLine(to: CGPoint(x: b.minX + b.width * 0.7, y: b.maxY))
+            ctx.stroke(twine, with: .color(Color(hex: 0x7A5230)), lineWidth: 0.8)
+        }
+
+        // Quarantäne-Box: kleine weiße Hütte mit rotem Kreuz, etwas dahinter
+        if game.stage(.quarantaene) > 0 {
+            let q = CGRect(x: c.x - 40 * s, y: c.y - 72 * s, width: 24 * s, height: 18 * s)
+            ctx.fill(Path(roundedRect: q, cornerRadius: 2 * s), with: .color(Color(hex: 0xF4F1EA)))
+            var roof = Path()
+            roof.move(to: CGPoint(x: q.minX - 3 * s, y: q.minY)); roof.addLine(to: CGPoint(x: q.midX, y: q.minY - 9 * s))
+            roof.addLine(to: CGPoint(x: q.maxX + 3 * s, y: q.minY)); roof.closeSubpath()
+            ctx.fill(roof, with: .color(Color(hex: 0x8A9199)))
+            ctx.fill(Path(CGRect(x: q.midX - 1.5 * s, y: q.minY + 4 * s, width: 3 * s, height: 9 * s)), with: .color(Color(hex: 0xD9534F)))
+            ctx.fill(Path(CGRect(x: q.midX - 4.5 * s, y: q.minY + 7 * s, width: 9 * s, height: 3 * s)), with: .color(Color(hex: 0xD9534F)))
+        }
+
+        // Fotostudio: Softbox auf Stativ
+        if game.stage(.fotostudio) > 0 {
+            let p = CGPoint(x: c.x + 40 * s, y: c.y + 14 * s)
+            var tripod = Path()
+            tripod.move(to: CGPoint(x: p.x, y: p.y - 26 * s)); tripod.addLine(to: CGPoint(x: p.x - 6 * s, y: p.y))
+            tripod.move(to: CGPoint(x: p.x, y: p.y - 26 * s)); tripod.addLine(to: CGPoint(x: p.x + 6 * s, y: p.y))
+            tripod.move(to: CGPoint(x: p.x, y: p.y - 26 * s)); tripod.addLine(to: CGPoint(x: p.x, y: p.y))
+            ctx.stroke(tripod, with: .color(Color(hex: 0x3A3A3A)), lineWidth: 1.2 * s)
+            var box = Path()
+            box.move(to: CGPoint(x: p.x - 2 * s, y: p.y - 30 * s))
+            box.addLine(to: CGPoint(x: p.x - 12 * s, y: p.y - 40 * s)); box.addLine(to: CGPoint(x: p.x - 12 * s, y: p.y - 20 * s))
+            box.closeSubpath()
+            ctx.fill(box, with: .color(Color(hex: 0x2E2E2E)))
+            ctx.fill(Path(CGRect(x: p.x - 13 * s, y: p.y - 40 * s, width: 2 * s, height: 20 * s)), with: .color(Color(hex: 0xFFF6DE)))
         }
     }
 
@@ -890,7 +1027,19 @@ enum GardenRenderer {
             ctx.fill(rock, with: .linearGradient(Gradient(colors: [Color(hex: 0xBDB8AE), Color(hex: 0x8A857C)]),
                                                  startPoint: CGPoint(x: -10, y: -26), endPoint: CGPoint(x: 10, y: 0)))
             ctx.fill(ellipse(-6, -16, 12, 5), with: .color(.white.opacity(0.3)))
-            ctx.fill(ellipse(10, -6, 9, 4), with: .color(Color(hex: 0x7FA36E).opacity(0.8)))
+            // Risse, Körnung und Moos
+            var cracks = Path()
+            cracks.move(to: CGPoint(x: -8, y: -22)); cracks.addLine(to: CGPoint(x: -3, y: -14)); cracks.addLine(to: CGPoint(x: -5, y: -7))
+            cracks.move(to: CGPoint(x: 8, y: -18)); cracks.addLine(to: CGPoint(x: 12, y: -11))
+            ctx.stroke(cracks, with: .color(Color(hex: 0x5E5A53).opacity(0.6)), lineWidth: 0.7)
+            var grain = Path()
+            for k in 0..<14 {
+                let gx = -16 + hash(seed, k, 31) * 32, gy = -22 + hash(seed, k, 32) * 20
+                grain.addEllipse(in: CGRect(x: gx, y: gy, width: 1.1, height: 1.1))
+            }
+            ctx.fill(grain, with: .color(Color(hex: 0x6E6A62).opacity(0.5)))
+            ctx.fill(ellipse(10, -6, 11, 5), with: .color(Color(hex: 0x6E9A4E).opacity(0.85)))
+            ctx.fill(ellipse(-14, -5, 8, 3.5), with: .color(Color(hex: 0x7FA36E).opacity(0.7)))
         case .busch:
             ctx.fill(ellipse(0, 0, 60, 12), with: .color(shadow))
             let greens = [Color(hex: 0x3F7A35), Color(hex: 0x4F8E3F), Color(hex: 0x62A34C)]
@@ -898,9 +1047,21 @@ enum GardenRenderer {
             for (n, b) in blobs.enumerated() {
                 ctx.fill(ellipse(b.0, b.1, b.2 * 2, b.2 * 1.8), with: .color(greens[n % 3]))
             }
+            // einzelne Blätter, oben links vom Licht getroffen
+            for k in 0..<26 {
+                let x = -26 + hash(seed, k, 41) * 52, y = -42 + hash(seed, k, 42) * 36
+                let lit = (x < 4 && y < -22)
+                var leaf = Path()
+                leaf.addEllipse(in: CGRect(x: x - 3, y: y - 1.6, width: 6, height: 3.2))
+                ctx.drawLayer { l in
+                    l.translateBy(x: x, y: y); l.rotate(by: .radians(Double(hash(seed, k, 43)) * 3)); l.translateBy(x: -x, y: -y)
+                    l.fill(leaf, with: .color((lit ? Color(hex: 0x7DB85A) : Color(hex: 0x356A2C)).opacity(0.85)))
+                }
+            }
             for k in 0..<5 {
                 let x = -20 + hash(seed, k) * 40, y = -34 + hash(seed, k, 1) * 26
                 ctx.fill(ellipse(x, y, 5, 5), with: .color(Color(hex: 0xE24A5A)))
+                ctx.fill(ellipse(x - 1, y - 1, 1.6, 1.6), with: .color(.white.opacity(0.6)))
             }
         case .pilz:
             ctx.fill(ellipse(0, 0, 30, 7), with: .color(shadow))
@@ -1004,8 +1165,18 @@ enum GardenRenderer {
             ctx.fill(Path(CGRect(x: -24, y: -42, width: 48, height: 5)), with: .color(Color(hex: 0x8E6440)))
         case .teich:
             ctx.fill(ellipse(0, -4, 112, 34), with: .color(Color(hex: 0x8A857C)))
+            // Uferkiesel
+            for k in 0..<18 {
+                let a = Double(k) / 18 * 2 * .pi
+                let px = CGFloat(cos(a)) * 54, py = -4 + CGFloat(sin(a)) * 16
+                ctx.fill(ellipse(px, py, 8 + hash(seed, k, 51) * 5, 5 + hash(seed, k, 52) * 3),
+                         with: .color(Color(hex: k % 3 == 0 ? 0xA9A49A : 0x96918A)))
+            }
             ctx.fill(ellipse(0, -4, 100, 26), with: .linearGradient(Gradient(colors: [Color(hex: 0x4E8FC7), Color(hex: 0x7CC0E8)]),
                                                                   startPoint: CGPoint(x: 0, y: -17), endPoint: CGPoint(x: 0, y: 9)))
+            // Himmel spiegelt sich im Wasser
+            ctx.fill(ellipse(-8, -10, 60, 9), with: .color(.white.opacity(0.28)))
+            ctx.fill(ellipse(18, -2, 26, 4), with: .color(.white.opacity(0.18)))
             let ripple = CGFloat((time * 0.6).truncatingRemainder(dividingBy: 1))
             ctx.stroke(ellipse(14, -2, 10 + 30 * ripple, 4 + 9 * ripple), with: .color(.white.opacity(0.5 * Double(1 - ripple))), lineWidth: 1)
             ctx.fill(ellipse(-26, -8, 18, 7), with: .color(Color(hex: 0x4E9A36)))
@@ -1267,6 +1438,17 @@ enum GardenRenderer {
             l.fill(Path(ellipseIn: CGRect(x: -32, y: -44, width: 40, height: 26)),
                    with: .radialGradient(Gradient(colors: [.white.opacity(0.32), .clear]),
                                          center: CGPoint(x: -12, y: -31), startRadius: 0, endRadius: 19))
+            // Wildfarbene Kaninchen haben einen dunkleren Rücken („Sattel“)
+            if [.wildfarben, .sand, .grau, .silber, .lila].contains(look.fur) && look.pattern != .russe {
+                var saddle = Path()
+                saddle.move(to: CGPoint(x: 6, y: -30))
+                saddle.addCurve(to: CGPoint(x: -31, y: -20), control1: CGPoint(x: -8, y: -36), control2: CGPoint(x: -26, y: -34))
+                l.stroke(saddle, with: .color(pal.shade.opacity(0.32)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+            }
+            // Schatten unter dem Kopf auf der Brust (Kontaktschatten)
+            l.fill(Path(ellipseIn: CGRect(x: 2, y: -24, width: 20, height: 14)),
+                   with: .radialGradient(Gradient(colors: [.black.opacity(0.18), .clear]),
+                                         center: CGPoint(x: 12, y: -18), startRadius: 0, endRadius: 10))
             furTexture(&l, rect: CGRect(x: -34, y: -35, width: 54, height: 34), look: look, pal: pal, seed: seed, count: 60)
             // Schatten am Boden
             l.fill(Path(CGRect(x: -40, y: -7, width: 70, height: 8)),
@@ -1305,6 +1487,14 @@ enum GardenRenderer {
                            cornerRadius: 2.3)
             ctx.fill(paw, with: .color(pawColor))
             ctx.stroke(paw, with: .color(pal.shade.opacity(0.35)), lineWidth: 0.5)
+            // Zehen
+            var toes = Path()
+            let px = pawX + CGFloat(k) * 5.5
+            for t in 1..<3 {
+                toes.move(to: CGPoint(x: px + 8.5 - CGFloat(t) * 2.2, y: pawY + 0.8))
+                toes.addLine(to: CGPoint(x: px + 8.5 - CGFloat(t) * 2.2, y: pawY + 3.4))
+            }
+            ctx.stroke(toes, with: .color(pal.shade.opacity(0.35)), lineWidth: 0.4)
             // Zu lange Krallen sieht man vorn an den Pfoten
             if pose.claws > 55 {
                 let len = 1 + (pose.claws - 55) / 45 * 3.5
@@ -1621,6 +1811,19 @@ enum GardenRenderer {
             h.stroke(lid, with: .color(Color(hex: 0x1F1009).opacity(0.6)), lineWidth: 1.1)
             h.fill(Path(ellipseIn: CGRect(x: eye.x + 0.2, y: eye.y - 3.2, width: 2.6, height: 2.4)), with: .color(.white))
             h.fill(Path(ellipseIn: CGRect(x: eye.x - 2.4, y: eye.y + 1.1, width: 1.2, height: 1.2)), with: .color(.white.opacity(0.6)))
+            // Wimpern am oberen Lidrand
+            var lashes = Path()
+            for k in 0..<3 {
+                let a = Double.pi * (1.15 + Double(k) * 0.22)
+                let base = CGPoint(x: eye.x + CGFloat(cos(a)) * 4.1, y: eye.y + CGFloat(sin(a)) * 4.1)
+                lashes.move(to: base)
+                lashes.addLine(to: CGPoint(x: base.x + CGFloat(cos(a)) * 1.6 - 0.4, y: base.y + CGFloat(sin(a)) * 1.6))
+            }
+            h.stroke(lashes, with: .color(Color(hex: 0x1F1009).opacity(0.55)), style: StrokeStyle(lineWidth: 0.45, lineCap: .round))
+            // feuchter Glanz am unteren Lidrand
+            var wet = Path()
+            wet.addArc(center: eye, radius: 4.2, startAngle: .degrees(30), endAngle: .degrees(150), clockwise: false)
+            h.stroke(wet, with: .color(.white.opacity(0.25)), lineWidth: 0.5)
         }
 
         // Nase, Mund, Schnurrhaare
@@ -1703,6 +1906,13 @@ enum GardenRenderer {
                 l.stroke(fold, with: .color(shade.opacity(0.35)), lineWidth: 0.9)
             }
             l.stroke(p, with: .color(shade.opacity(0.45)), lineWidth: 0.7)
+            // Lichtsaum: Ohren sind dünn und leuchten am Rand leicht durch
+            if !hanging {
+                var rim = Path()
+                rim.move(to: CGPoint(x: W * 0.3, y: -2))
+                rim.addCurve(to: CGPoint(x: 0, y: -L), control1: CGPoint(x: W * 0.68, y: -L * 0.4), control2: CGPoint(x: W * 0.6, y: -L))
+                l.stroke(rim, with: .color(Color(hex: 0xFFD9D9).opacity(0.35)), lineWidth: 0.9)
+            }
         }
     }
 

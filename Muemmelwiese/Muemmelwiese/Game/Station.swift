@@ -23,7 +23,36 @@ extension GardenGame {
     var stationResidents: [GardenRabbit] { residents.filter { !$0.isKept } }
     var keptRabbits: [GardenRabbit] { residents.filter(\.isKept) }
     /// Plätze im eigenen Gehege: 2, alle 4 Level einer mehr.
-    var keepCapacity: Int { 2 + level / 4 }
+    var keepCapacity: Int { 2 + level / 4 + stage(.eigenesGehege) }
+
+    // MARK: - Station ausbauen
+
+    func stage(_ u: StationUpgrade) -> Int { save.upgrades?[u.rawValue] ?? 0 }
+
+    /// Nächste Stufe bauen. Gibt zurück, ob es geklappt hat.
+    @discardableResult
+    func build(_ u: StationUpgrade) -> Bool {
+        let next = stage(u) + 1
+        guard next <= u.maxLevel, level >= u.unlockLevel(for: next), inventory.sterne >= u.price(for: next) else { return false }
+        inventory.sterne -= u.price(for: next)
+        var ups = save.upgrades ?? [:]
+        ups[u.rawValue] = next
+        save.upgrades = ups
+        notify.notificationOccurred(.success)
+        let c = screen(Self.hutch.x, Self.hutch.y)
+        burst(.confetti, at: CGPoint(x: c.x + 60, y: c.y - 40), count: 40, color: .white)
+        showBanner("\(u.title) Stufe \(next) gebaut – \(u.effect(for: next))", symbol: u.symbol, duration: 5)
+        gainXP(15 + next * 5)
+        hudTick &+= 1
+        persist()
+        return true
+    }
+
+    /// Behandlungskosten (Quarantäne-Box macht die Tierärztin günstiger)
+    func vetCost(_ r: GardenRabbit) -> Int {
+        let base = r.illness?.cost ?? (r.teethValue >= 60 ? 15 : 0)
+        return stage(.quarantaene) > 0 ? Int((Double(base) * 0.7).rounded()) : base
+    }
 
     /// Für immer behalten – oder wieder zur Vermittlung freigeben.
     func setKept(_ id: UUID, _ keep: Bool) {
@@ -199,6 +228,7 @@ extension GardenGame {
         if r.coatValue >= 85 { score += 8; notes.append("Glänzendes Fell") }
         else if r.coatValue < 35 { score -= 10; notes.append("Fell verfilzt – vorher bürsten") }
         if r.illness == .schnupfen { score -= 8; notes.append("Schniefnase – erst gesund werden") }
+        if stage(.fotostudio) > 0 { score += Double(stage(.fotostudio) * 6); notes.append("Fotostudio-Licht 💡") }
         score += r.mood / 10
         score += Double(r.rarity.rawValue) * 3
         if r.isVisitor { score -= 15; notes.append("Noch scheu – erst Vertrauen gewinnen") }
@@ -375,6 +405,47 @@ extension GardenGame {
         return "Braucht noch: " + missing.joined(separator: ", ")
     }
 
+    // MARK: - Was braucht welches Kaninchen?
+
+    /// Alle offenen Bedürfnisse eines Kaninchens – dringende zuerst.
+    func needs(of r: GardenRabbit) -> [CareNeed] {
+        var list: [CareNeed] = []
+        func add(_ title: String, _ symbol: String, urgent: Bool, _ how: String) {
+            list.append(CareNeed(title: title, symbol: symbol, urgent: urgent, how: how))
+        }
+        if r.isVisitor {
+            if r.hasOpenWish, let w = r.wish { add("Wunsch: \(w.text)", w.symbol, urgent: true, w.hint) }
+            if r.trust < 100 { add("Vertrauen \(Int(r.trust)) %", "heart.fill", urgent: false, "Futter in die Nähe legen, sanft streicheln oder bürsten.") }
+        }
+        if r.illness != nil {
+            if r.illnessFound == true { add("Tierärztin: \(r.illness!.title)", "cross.case.fill", urgent: true, "Im Pflegeraum Dr. Albers rufen.") }
+            else { add("Gesundheitscheck", "stethoscope", urgent: false, "Im Pflegeraum Mund, Ohr und Auge untersuchen.") }
+        }
+        if r.hunger < 30 { add("Hunger", "fork.knife", urgent: true, "Heu oder frisches Gras – langer Rasen ist Futter.") }
+        else if r.hunger < 55 { add("Bald Hunger", "fork.knife", urgent: false, "Futter auslegen oder Rasen wachsen lassen.") }
+        if r.teethValue >= 85 { add("Zähne viel zu lang", "mouth.fill", urgent: true, "Tierärztin – und künftig mehr Heu und Zweige.") }
+        else if r.teethValue >= 60 { add("Zähne zu lang", "mouth.fill", urgent: false, "Mehr Heu und Apfelzweige füttern.") }
+        if r.clawValue >= 80 { add("Krallen viel zu lang", "scissors", urgent: true, "Im Pflegeraum Krallen schneiden.") }
+        else if r.clawValue >= 60 { add("Krallen schneiden", "scissors", urgent: false, "Im Pflegeraum die Pfoten antippen.") }
+        if r.coatValue < 30 { add("Fell verfilzt", "comb.fill", urgent: true, "Bürsten – auf der Wiese oder im Pflegeraum.") }
+        else if r.coatValue < 50 { add("Bürsten", "comb.fill", urgent: false, "Bürsten – Angora und Löwenkopf besonders oft.") }
+        if r.mood < 30 { add("Langeweile", "face.dashed", urgent: true, "Streicheln, Löwenzahn oder Deko in der Nähe.") }
+        else if r.mood < 60 && !r.isVisitor { add("Laune heben", "face.smiling", urgent: false, "Streicheln, Leckerli, Gesellschaft.") }
+        if r.energy < 22 { add("Müde", "moon.zzz.fill", urgent: false, "Es legt sich gleich am Zuhause schlafen.") }
+        if !r.isVisitor && !r.isKept {
+            if r.friendship < 45 { add("Zuneigung \(Int(r.friendship)) %", "heart.text.square.fill", urgent: false, "Streicheln, bürsten und füttern.") }
+            let settle = 8 * 60 - Date.now.timeIntervalSince(r.joined)
+            if settle > 0 { add("Eingewöhnung (\(Int(settle / 60) + 1) Min.)", "clock.fill", urgent: false, "Einfach etwas Zeit lassen.") }
+            if r.isReady && !posts.contains(where: { $0.rabbitID == r.id && !$0.adopted }) {
+                add("Foto posten", "camera.fill", urgent: false, "Ein schönes Foto bringt Interessenten.")
+            }
+        }
+        return list.sorted { $0.urgent && !$1.urgent }
+    }
+
+    /// Wie viele Kaninchen gerade dringend etwas brauchen.
+    var urgentCount: Int { save.rabbits.filter { r in needs(of: r).contains(\.urgent) }.count }
+
     // MARK: - Pflegestation: Krallen, Zähne, Ohren & Augen
 
     static let vetName = "Dr. Albers"
@@ -393,7 +464,7 @@ extension GardenGame {
             hudTick &+= 1
             return false
         }
-        r.claws = max(0, r.clawValue - 26)
+        r.claws = max(0, r.clawValue - (stage(.pflegeraum) >= 2 ? 36 : 26))
         save.rabbits[i] = r
         soft.impactOccurred(intensity: 0.7)
         gainXPFraction(0.8)
@@ -477,7 +548,7 @@ extension GardenGame {
     func treat(_ id: UUID) -> Bool {
         guard let i = index(of: id) else { return false }
         var r = save.rabbits[i]
-        let cost = r.illness?.cost ?? (r.teethValue >= 60 ? 15 : 0)
+        let cost = vetCost(r)
         guard cost > 0, inventory.sterne >= cost else {
             if cost > 0 { showBanner("Für die Behandlung fehlen Sterne (\(cost) ★)", symbol: "star.fill", duration: 3) }
             return false
@@ -560,6 +631,13 @@ extension GardenGame {
     func stationTick(elapsed: Double) {
         refreshQuestsIfNeeded()
         updateBonds(elapsed: elapsed)
+        // Heuboden: jeden Tag frisches Heu
+        if stage(.heuboden) > 0, save.hayLoftDay != Self.dayKey(), !isDemo {
+            save.hayLoftDay = Self.dayKey()
+            let amount = stage(.heuboden) * 8
+            inventory.heu += amount
+            showBanner("Vom Heuboden: \(amount) frisches Heu", symbol: "square.stack.3d.up.fill", duration: 4)
+        }
         updateSocial(elapsed: elapsed)
         updateAdopters()
     }

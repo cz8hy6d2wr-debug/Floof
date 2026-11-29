@@ -438,3 +438,104 @@ struct PhotoResult: Identifiable {
     let notes: [String]
     var stars: Int { max(1, min(5, Int((Double(score) / 20).rounded(.up)))) }
 }
+
+/// Ein offenes Bedürfnis (für Pflegeplan und Karte).
+struct CareNeed: Identifiable, Hashable {
+    var id: String { title }
+    let title: String
+    let symbol: String
+    let urgent: Bool
+    /// Was hilft
+    let how: String
+}
+
+// MARK: - Station ausbauen
+
+/// Ausbauten der Station – jede mit Stufen, Preis und Freischalt-Level.
+enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
+    case gehege, eigenesGehege, heuboden, quarantaene, pflegeraum, fotostudio, wintergarten
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .gehege: "Gehege-Anbau"
+        case .eigenesGehege: "Eigenes Gehege"
+        case .heuboden: "Heuboden"
+        case .quarantaene: "Quarantäne-Box"
+        case .pflegeraum: "Pflegeraum-Ausstattung"
+        case .fotostudio: "Fotostudio"
+        case .wintergarten: "Wintergarten"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .gehege: "square.grid.3x3.square"
+        case .eigenesGehege: "heart.circle.fill"
+        case .heuboden: "square.stack.3d.up.fill"
+        case .quarantaene: "cross.case.fill"
+        case .pflegeraum: "stethoscope"
+        case .fotostudio: "camera.aperture"
+        case .wintergarten: "snowflake"
+        }
+    }
+
+    var maxLevel: Int {
+        switch self {
+        case .gehege: 5
+        case .eigenesGehege: 4
+        case .heuboden, .pflegeraum: 3
+        case .fotostudio: 2
+        case .quarantaene, .wintergarten: 1
+        }
+    }
+
+    /// Preis der nächsten Stufe (Stufe 1 … max)
+    func price(for stage: Int) -> Int {
+        switch self {
+        case .gehege: [120, 250, 450, 700, 1000][min(stage, 5) - 1]
+        case .eigenesGehege: [100, 200, 350, 550][min(stage, 4) - 1]
+        case .heuboden: [80, 180, 320][min(stage, 3) - 1]
+        case .quarantaene: 200
+        case .pflegeraum: [90, 160, 260][min(stage, 3) - 1]
+        case .fotostudio: [150, 300][min(stage, 2) - 1]
+        case .wintergarten: 260
+        }
+    }
+
+    /// Ab welchem Stationslevel die Stufe gebaut werden kann
+    func unlockLevel(for stage: Int) -> Int {
+        switch self {
+        case .gehege: [2, 4, 6, 8, 10][min(stage, 5) - 1]
+        case .eigenesGehege: [3, 5, 8, 11][min(stage, 4) - 1]
+        case .heuboden: [1, 3, 6][min(stage, 3) - 1]
+        case .quarantaene: 4
+        case .pflegeraum: [2, 4, 7][min(stage, 3) - 1]
+        case .fotostudio: [3, 6][min(stage, 2) - 1]
+        case .wintergarten: 5
+        }
+    }
+
+    /// Was die Stufe bringt
+    func effect(for stage: Int) -> String {
+        switch self {
+        case .gehege: "+2 Plätze für Schützlinge"
+        case .eigenesGehege: "+1 Platz für eigene Kaninchen"
+        case .heuboden: "Jeden Tag \(stage * 8) Heu gratis"
+        case .quarantaene: "Krankheiten von Neuankömmlingen sofort erkannt, Tierärztin 30 % günstiger"
+        case .pflegeraum: ["Gummimatte: halb so viel Stress im Pflegeraum", "Profi-Krallenschere: schneidet mehr auf einmal",
+                           "Otoskop: ein Check zeigt alles auf einmal"][min(stage, 3) - 1]
+        case .fotostudio: "Fotos +\(stage * 6) Punkte"
+        case .wintergarten: "Im Winter weniger Hunger und bessere Laune"
+        }
+    }
+
+    /// Gemütlichkeit je Stufe
+    var cozyPerStage: Int {
+        switch self {
+        case .gehege, .eigenesGehege: 2
+        case .heuboden, .wintergarten: 4
+        default: 1
+        }
+    }
+}

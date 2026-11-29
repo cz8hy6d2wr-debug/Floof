@@ -847,6 +847,10 @@ struct GardenSave: Codable {
     var posts: [SocialPost]?
     /// Wie gut sich zwei Kaninchen kennen (0…100, Schlüssel "idA|idB").
     var bonds: [String: Double]?
+    /// Ausbaustufen der Station (Schlüssel = StationUpgrade.rawValue)
+    var upgrades: [String: Int]?
+    /// Tag des letzten Gratis-Heus vom Heuboden
+    var hayLoftDay: String?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }

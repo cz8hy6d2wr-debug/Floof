@@ -282,9 +282,12 @@ final class GardenGame {
     // MARK: - Zugriff
 
     var residents: [GardenRabbit] { save.rabbits.filter { !$0.isVisitor } }
-    var capacity: Int { save.ownedHomes.map(\.capacity).max() ?? 4 }
+    var capacity: Int { (save.ownedHomes.map(\.capacity).max() ?? 4) + 2 * stage(.gehege) }
     /// Gemütlichkeit: Deko und Zuhause – erhöht die Chance auf seltene Gäste.
-    var cozy: Int { save.decor.reduce(save.home.cozy) { $0 + $1.kind.cozy } }
+    var cozy: Int {
+        save.decor.reduce(save.home.cozy) { $0 + $1.kind.cozy }
+            + StationUpgrade.allCases.reduce(0) { $0 + stage($1) * $1.cozyPerStage }
+    }
     var visitor: GardenRabbit? { save.rabbits.first { $0.isVisitor } }
 
     var selectedRabbit: GardenRabbit? {
@@ -516,8 +519,9 @@ final class GardenGame {
         // Bedürfnisse
         if !r.isVisitor {
             let p = r.personality
-            let hungerRate = (p == .verfressen ? 0.03 : 0.02) * season.appetite * (isFreezing ? 1.15 : 1)
-            var moodRate = (p == .verspielt ? 0.018 : 0.012)
+            let warm = season == .winter && stage(.wintergarten) > 0
+            let hungerRate = (p == .verfressen ? 0.03 : 0.02) * season.appetite * (isFreezing ? 1.15 : 1) * (warm ? 0.8 : 1)
+            var moodRate = (p == .verspielt ? 0.018 : 0.012) * (warm ? 0.7 : 1)
             if r.hunger < 30 { moodRate *= 2 }
             // Fell verfilzt mit der Zeit – je nach Rasse und im Fellwechsel (Frühling, Herbst) schneller.
             let molt = season == .fruehling || season == .herbst ? 1.8 : 1
@@ -1031,7 +1035,7 @@ final class GardenGame {
         r.teeth = .random(in: 15...65)
         if Double.random(in: 0...1) < 0.18 {
             r.illness = [Illness.ohrmilben, .schnupfen].randomElement()!
-            r.illnessFound = false
+            r.illnessFound = stage(.quarantaene) > 0   // Quarantäne-Box erkennt es sofort
         }
         if save.tutorialStep > 0, Double.random(in: 0...1) < rarity.wishChance {
             r.wish = VisitorWish.random(for: rarity)
