@@ -58,9 +58,11 @@ struct GardenView: View {
             )
             .onGeometryChange(for: CGSize.self) { $0.size } action: {
                 game.size = $0
-                let short = min($0.width, $0.height), long = max($0.width, $0.height)
-                unfolded = long > 0 && short >= 500 && short / long >= 0.62
-                landscape = !unfolded && $0.width > $0.height * 1.15
+                // Zwei Hälften nur, wenn wirklich Platz dafür ist: breit genug (≥ 720 pt) und nicht hochkant.
+                // Hochkant (z. B. iPad oder Foldable gedreht) gibt es das normale Hochformat in der Mitte.
+                let w = $0.width, h = $0.height
+                unfolded = w >= 720 && h >= 500 && w >= h * 0.9 && w <= h * 1.6
+                landscape = !unfolded && w > h * 1.15
                 game.unfolded = unfolded
             }
             .ignoresSafeArea()
