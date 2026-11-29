@@ -353,56 +353,103 @@ struct GardenView: View {
     }
 
     /// Gestalten: gekaufte Deko auswählen und auf die Wiese tippen, Aufgestelltes verschieben oder einpacken.
+    /// Gestalten: gut lesbares Feld auf hellem Grund – Deko wählen, auf die Wiese tippen, Aufgestelltes verschieben oder einpacken.
     private var decorBar: some View {
         let _ = game.hudTick
         let stock = DecorKind.allCases.filter { game.save.stock($0) > 0 }
         let selected = game.selectedDecorID.flatMap { id in game.save.decor.first { $0.id == id } }
-        return VStack(alignment: .leading, spacing: 10) {
-            if let selected {
-                HStack(spacing: 10) {
-                    Image(systemName: selected.kind.symbol).foregroundStyle(MTheme.leaf)
-                    Text(selected.kind.title).font(.subheadline.weight(.semibold))
-                    Text("– ziehen zum Verschieben").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Button("Einpacken") { game.packAway(selected.id) }
-                        .font(.footnote.weight(.semibold))
-                        .buttonStyle(.glass)
+        let ink = Color(hex: 0x2A2118)
+        return VStack(alignment: .leading, spacing: 12) {
+            // Kopfzeile
+            HStack(spacing: 8) {
+                Label("Gestalten", systemImage: "paintbrush.fill")
+                    .font(.headline).foregroundStyle(ink)
+                Spacer(minLength: 0)
+                Label("\(game.cozy)", systemImage: "sparkles")
+                    .font(.footnote.weight(.bold)).foregroundStyle(MTheme.leaf)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(MTheme.leaf.opacity(0.12), in: .capsule)
+                    .accessibilityLabel("Gemütlichkeit \(game.cozy)")
+                Button { showsShop = true } label: {
+                    Label("Deko kaufen", systemImage: "bag.fill").font(.footnote.weight(.semibold))
                 }
-            } else {
-                Text(stock.isEmpty ? "Kauf Deko im Shop – oder zieh Aufgestelltes an einen neuen Platz."
-                     : (game.placing.map { "Tipp auf die Wiese, um \($0.title) aufzustellen" } ?? "Wähle Deko zum Aufstellen"))
-                    .font(.footnote).foregroundStyle(.secondary)
+                .buttonStyle(.borderedProminent).tint(MTheme.carrot).controlSize(.small)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    Button { showsShop = true } label: {
-                        Label("Shop", systemImage: "bag.fill")
-                            .font(.footnote.weight(.semibold))
-                            .padding(.horizontal, 12).frame(height: 40)
+
+            // Auswahl oder Anleitung
+            if let selected {
+                HStack(spacing: 12) {
+                    DecorPortrait(kind: selected.kind, size: 44)
+                        .background(Circle().fill(MTheme.leaf.opacity(0.12)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(selected.kind.title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                        Text("Mit dem Finger ziehen, um es zu verschieben").font(.caption).foregroundStyle(ink.opacity(0.65))
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(MTheme.star.opacity(0.5)).interactive(), in: .capsule)
-                    ForEach(stock) { kind in
-                        Button {
-                            game.placing = game.placing == kind ? nil : kind
-                            game.selectedDecorID = nil
-                        } label: {
-                            HStack(spacing: 6) {
-                                DecorPortrait(kind: kind, size: 30)
-                                Text("\(kind.title) ×\(game.save.stock(kind))").font(.footnote.weight(.semibold))
-                            }
-                            .padding(.horizontal, 10).frame(height: 40)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(game.placing == kind ? .regular.tint(MTheme.leaf.opacity(0.6)).interactive() : .regular.interactive(),
-                                     in: .capsule)
+                    Spacer(minLength: 0)
+                    Button { game.packAway(selected.id) } label: {
+                        Label("Einpacken", systemImage: "shippingbox.fill").font(.footnote.weight(.semibold))
                     }
+                    .buttonStyle(.bordered).tint(ink).controlSize(.small)
+                    Button { game.selectedDecorID = nil } label: { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
+                        .buttonStyle(.borderedProminent).tint(MTheme.leaf).controlSize(.small)
+                        .accessibilityLabel("Fertig")
                 }
-                .padding(.vertical, 2)
+                .padding(10)
+                .background(.white, in: .rect(cornerRadius: 14))
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: game.placing == nil ? "hand.point.up.left.fill" : "hand.tap.fill")
+                        .foregroundStyle(MTheme.carrot)
+                    Text(stock.isEmpty ? "Noch keine Deko auf Lager – kauf welche oder zieh Aufgestelltes an einen neuen Platz."
+                         : (game.placing.map { "Tipp auf die Wiese, um \($0.title) aufzustellen." }
+                            ?? "Wähle unten eine Deko – oder tipp Aufgestelltes an, um es zu verschieben."))
+                        .font(.subheadline).foregroundStyle(ink.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            // Lager als Kacheln
+            if !stock.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(stock) { kind in
+                            let active = game.placing == kind
+                            Button {
+                                game.placing = active ? nil : kind
+                                game.selectedDecorID = nil
+                            } label: {
+                                VStack(spacing: 4) {
+                                    DecorPortrait(kind: kind, size: 46)
+                                    Text(kind.title).font(.caption.weight(.semibold)).foregroundStyle(ink)
+                                        .lineLimit(1).minimumScaleFactor(0.75)
+                                    Text("\(game.save.stock(kind))× auf Lager").font(.caption2).foregroundStyle(ink.opacity(0.6))
+                                }
+                                .frame(width: 86, height: 100)
+                                .background(.white, in: .rect(cornerRadius: 14))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .strokeBorder(active ? MTheme.leaf : ink.opacity(0.1), lineWidth: active ? 3 : 1)
+                                }
+                                .overlay(alignment: .topTrailing) {
+                                    if active {
+                                        Image(systemName: "checkmark.circle.fill").foregroundStyle(MTheme.leaf).padding(5)
+                                    }
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(active ? .isSelected : [])
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
             }
         }
         .padding(14)
-        .glassEffect(.regular.tint(.white.opacity(0.2)), in: .rect(cornerRadius: 26))
+        .background {
+            RoundedRectangle(cornerRadius: 24).fill(Color(hex: 0xFBF6EC).opacity(0.97))
+                .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+        }
+        .environment(\.colorScheme, .light)
     }
 
     private func toolbar(vertical: Bool) -> some View {
