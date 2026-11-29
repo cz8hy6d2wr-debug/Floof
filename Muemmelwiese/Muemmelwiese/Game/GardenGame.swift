@@ -1272,11 +1272,11 @@ final class GardenGame {
     }
 
     private func spawnFlower() {
-        guard save.flowers.count < 14 else { return }
         let candidates = save.grass.indices.filter { save.grass[$0] > 0.55 && cellCenter($0).y < maxY && cellCenter($0).y > 0.12 }
         guard let cell = candidates.randomElement() else { return }
         let c = cellCenter(cell)
         let roll = Double.random(in: 0...1)
+        guard save.flowers.filter({ !$0.kind.isEventItem }).count < 14 else { return }
         let hasClover = save.flowers.contains { $0.kind == .gluecksklee }
         let kind: GardenFlower.Kind = roll < 0.05 && !hasClover ? .gluecksklee : (roll < 0.5 ? .loewenzahn : .gaensebluemchen)
         save.flowers.append(GardenFlower(kind: kind,
@@ -1417,6 +1417,8 @@ final class GardenGame {
         }) {
             let flower = save.flowers.remove(at: f)
             switch flower.kind {
+            case .osterei, .kuerbis, .plaetzchen:
+                collectEventItem(flower.kind, at: p)
             case .loewenzahn:
                 inventory.loewenzahn += 1
                 track(.pfluecken)
@@ -1611,7 +1613,7 @@ final class GardenGame {
         let before = save.flowers.count
         save.flowers.removeAll {
             let s = screen($0.x, $0.y)
-            return hypot(s.x - p.x, s.y - p.y) < 30 * unit && $0.kind != .gluecksklee
+            return hypot(s.x - p.x, s.y - p.y) < 30 * unit && $0.kind != .gluecksklee && !$0.kind.isEventItem
         }
         if save.flowers.count < before { burst(.petal, at: p, count: 6, color: Color(hex: 0xFFE680)) }
         scare(at: p, moodLoss: 5)

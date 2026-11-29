@@ -25,6 +25,7 @@ struct GardenView: View {
     @State private var showsHoppelgram = false
     @State private var showsMap = GardenDemo.isActive && GardenDemo.screen == "map"
     @State private var showsCarePlan = GardenDemo.isActive && GardenDemo.screen == "careplan"
+    @State private var showsEvent = GardenDemo.isActive && GardenDemo.screen == "event"
     /// Faltbares iPhone aufgeklappt (Innendisplay ~4:3): Bedienung links und rechts vom Falz.
     @State private var unfolded = false
     /// Zwischenraum über dem Falz – hier liegt kein Knopf und kein Text.
@@ -99,6 +100,7 @@ struct GardenView: View {
         .sheet(isPresented: $showsAdoption) { AdoptionSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsHoppelgram) { HoppelgramSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsCarePlan) { CarePlanSheet(game: game).presentationSizing(.form) }
+        .sheet(isPresented: $showsEvent) { EventSheet(game: game).presentationSizing(.form) }
         .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
         .sheet(item: Binding(get: { game.photoResult }, set: { game.photoResult = $0 })) { photo in
@@ -224,6 +226,23 @@ struct GardenView: View {
             .glassEffect(.regular.interactive(), in: .circle)
             weatherChip
             Spacer(minLength: 0)
+            if let event = game.activeEvent {
+                Button { showsEvent = true } label: {
+                    HStack(spacing: 4) {
+                        EventTokenPortrait(event: event, size: 22)
+                        Text("\(game.eventTokens(event))").font(.caption.weight(.bold)).monospacedDigit()
+                    }
+                    .padding(.horizontal, 8).frame(height: 36)
+                    .overlay(alignment: .topTrailing) {
+                        if game.adventDay.map({ !game.adventOpened($0) }) ?? false {
+                            Circle().fill(Color(hex: 0xC8343A)).frame(width: 9, height: 9).offset(x: 2, y: -1)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.tint(event.tint.opacity(0.3)).interactive(), in: .capsule)
+                .accessibilityLabel("\(event.title): \(game.eventTokens(event)) \(event.token)")
+            }
             CountButton(symbol: "checklist", count: game.claimableQuests, label: "Aufgaben") { showsStation = true }
             CountButton(symbol: "envelope.fill", count: game.adopters.count, label: "Vermittlung") { showsAdoption = true }
             CountButton(symbol: "list.clipboard.fill", count: game.urgentCount, label: "Pflegeplan") { showsCarePlan = true }
@@ -286,6 +305,7 @@ struct GardenView: View {
             Menu {
                 Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
                 Button { game.showsIndoorRoom = true } label: { Label("Innengehege ansehen", systemImage: "lightbulb.max.fill") }
+                Button { showsEvent = true } label: { Label(game.activeEvent.map { "Fest: \($0.title)" } ?? "Feste im Jahr", systemImage: "party.popper.fill") }
                 if game.save.guideHidden == true, (game.save.guide ?? 0) < GuideStep.allCases.count {
                     Button { game.hideGuide(false) } label: { Label("Erste Schritte einblenden", systemImage: "signpost.right.fill") }
                 }
@@ -1061,7 +1081,7 @@ struct GardenShop: View {
                 if mode != .baumarkt {
                 ForEach([true, false], id: \.self) { toys in
                 Section {
-                    ForEach(DecorKind.allCases.filter { $0.isToy == toys }) { kind in
+                    ForEach(DecorKind.allCases.filter { $0.isToy == toys && $0.event == nil }) { kind in
                         let owned = game.save.owned(kind)
                         HStack(spacing: 12) {
                             DecorPortrait(kind: kind, size: 52)

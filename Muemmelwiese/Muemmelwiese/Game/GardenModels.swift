@@ -507,7 +507,28 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
     case stein, busch, pilz, sonnenblumen, blumenbeet, gartenzwerg, baumstamm, laterne, tunnel, heuraufe, teich, feenring
     // Spielzeug
     case weidenball, snackball, kartonburg, buddelkiste, holzbruecke
+    // Fest-Deko
+    case osternest, eierbaum, kuerbislaterne, strohballen, weihnachtsbaum, schneemann
     var id: String { rawValue }
+
+    /// Zu welchem Fest es gehört (nur dann erhältlich).
+    var event: GardenEvent? {
+        switch self {
+        case .osternest, .eierbaum: .ostern
+        case .kuerbislaterne, .strohballen: .kuerbisfest
+        case .weihnachtsbaum, .schneemann: .weihnachten
+        default: nil
+        }
+    }
+
+    /// Preis in gesammelten Fest-Sachen
+    var eventPrice: Int? {
+        switch self {
+        case .osternest, .kuerbislaterne, .schneemann: 12
+        case .eierbaum, .strohballen, .weihnachtsbaum: 25
+        default: nil
+        }
+    }
 
     var isToy: Bool { [.weidenball, .snackball, .kartonburg, .buddelkiste, .holzbruecke, .tunnel].contains(self) }
 
@@ -530,6 +551,12 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "Kartonburg"
         case .buddelkiste: "Buddelkiste"
         case .holzbruecke: "Holzbrücke"
+        case .osternest: "Osternest"
+        case .eierbaum: "Ostereierbaum"
+        case .kuerbislaterne: "Kürbislaterne"
+        case .strohballen: "Strohballen"
+        case .weihnachtsbaum: "Weihnachtsbaum"
+        case .schneemann: "Schneemann"
         }
     }
 
@@ -552,6 +579,12 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "Pappkarton mit Türen und Fenstern – zum Verstecken und Umbauen."
         case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln!"
         case .holzbruecke: "Gebogene Brücke zum Drüberhoppeln und Drunterliegen."
+        case .osternest: "Ein Nest aus Heu mit bunten Eiern – zum Reinkuscheln."
+        case .eierbaum: "Ein Strauch mit bemalten Eiern. Sieht nach Frühling aus."
+        case .kuerbislaterne: "Leuchtet nachts gemütlich orange."
+        case .strohballen: "Zum Draufhüpfen, Anknabbern und Ausguckhalten."
+        case .weihnachtsbaum: "Mit Lichterkette und Kugeln – nachts funkelt er."
+        case .schneemann: "Mit Möhrennase. Natürlich."
         }
     }
 
@@ -574,6 +607,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: 35
         case .buddelkiste: 50
         case .holzbruecke: 48
+        case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 0
         }
     }
 
@@ -597,6 +631,8 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: 5
         case .buddelkiste: 7
         case .holzbruecke: 6
+        case .osternest, .kuerbislaterne, .schneemann: 6
+        case .eierbaum, .strohballen, .weihnachtsbaum: 10
         }
     }
 
@@ -619,11 +655,17 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "shippingbox.fill"
         case .buddelkiste: "square.dashed.inset.filled"
         case .holzbruecke: "rectangle.split.3x1.fill"
+        case .osternest: "oval.portrait.fill"
+        case .eierbaum: "tree.fill"
+        case .kuerbislaterne: "flame.fill"
+        case .strohballen: "square.stack.3d.up.fill"
+        case .weihnachtsbaum: "tree.fill"
+        case .schneemann: "snowflake"
         }
     }
 
     /// Wie oft man es besitzen kann.
-    var limit: Int { self == .feenring || self == .teich ? 1 : 4 }
+    var limit: Int { self == .feenring || self == .teich || self == .weihnachtsbaum ? 1 : (event != nil ? 3 : 4) }
 }
 
 struct GardenDecor: Codable, Identifiable, Hashable {
@@ -739,7 +781,7 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
 }
 
 struct GardenFlower: Codable, Identifiable, Hashable {
-    enum Kind: String, Codable { case loewenzahn, gaensebluemchen, gluecksklee }
+    enum Kind: String, Codable { case loewenzahn, gaensebluemchen, gluecksklee, osterei, kuerbis, plaetzchen }
     var id = UUID()
     var kind: Kind
     var x: Double
@@ -1026,6 +1068,11 @@ struct GardenSave: Codable {
     /// Leitfaden „Erste Schritte“: aktueller Schritt, ausgeblendet?
     var guide: Int?
     var guideHidden: Bool?
+    /// Feste: gesammelte Eier/Kürbisse/Plätzchen, zuletzt begrüßtes Fest, Adventskalender
+    var eventTokens: [String: Int]?
+    var eventGreeted: String?
+    var advent: [Int]?
+    var adventYear: Int?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }
@@ -1052,4 +1099,6 @@ enum MTheme {
 enum GardenDemo {
     static var isActive: Bool { UserDefaults.standard.bool(forKey: "MuemmelDemo") }
     static var screen: String { UserDefaults.standard.string(forKey: "MuemmelScreen") ?? "" }
+    /// Für Bildschirmfotos: ein Fest erzwingen (-MuemmelEvent ostern|kuerbisfest|weihnachten)
+    static var event: GardenEvent? { UserDefaults.standard.string(forKey: "MuemmelEvent").flatMap(GardenEvent.init(rawValue:)) }
 }

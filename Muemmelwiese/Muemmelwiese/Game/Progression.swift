@@ -72,6 +72,7 @@ extension DecorKind {
         case .snackball, .kartonburg: 2
         case .buddelkiste: 3
         case .holzbruecke: 4
+        case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 1
         }
     }
 }
@@ -119,6 +120,7 @@ enum QuestEvent {
     case pflege
     case impfen
     case ausbau
+    case sammeln
 }
 
 enum QuestGoal: Codable, Hashable {
@@ -137,6 +139,8 @@ enum QuestGoal: Codable, Hashable {
     case posten
     case buersten
     case pflege
+    /// Fest-Sachen sammeln
+    case sammeln
 
     func matches(_ e: QuestEvent) -> Bool {
         switch (self, e) {
@@ -145,7 +149,7 @@ enum QuestGoal: Codable, Hashable {
              (.pfluecken, .pfluecken), (.wunsch, .wunsch), (.deko, .deko), (.vermitteln, .vermitteln): return true
         case (.zaehmen(let min), .zaehmen(let got)): return got >= min
         case (.foto(let min), .foto(let got)): return got >= min
-        case (.posten, .posten), (.buersten, .buersten), (.pflege, .pflege): return true
+        case (.posten, .posten), (.buersten, .buersten), (.pflege, .pflege), (.sammeln, .sammeln): return true
         default: return false
         }
     }
@@ -168,6 +172,7 @@ enum QuestGoal: Codable, Hashable {
         case .posten: n == 1 ? "Poste ein Foto auf Hoppelgram" : "Poste \(n) Fotos auf Hoppelgram"
         case .buersten: "Bürste \(n)× ein Kaninchen"
         case .pflege: n == 1 ? "Mache einen Gesundheitscheck" : "Mache \(n) Gesundheitschecks"
+        case .sammeln: "Sammle \(n) \(GardenEvent.current()?.token ?? "Fest-Sachen") auf der Wiese"
         }
     }
 
@@ -187,6 +192,7 @@ enum QuestGoal: Codable, Hashable {
         case .posten: "photo.on.rectangle.angled"
         case .buersten: "comb.fill"
         case .pflege: "stethoscope"
+        case .sammeln: GardenEvent.current()?.symbol ?? "sparkles"
         }
     }
 }

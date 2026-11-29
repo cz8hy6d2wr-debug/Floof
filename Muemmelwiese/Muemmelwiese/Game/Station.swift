@@ -141,6 +141,10 @@ extension GardenGame {
         save.questDay = today
         save.quests = GardenQuest.daily(level: level, season: season, residents: residents.count,
                                         decorOwned: DecorKind.allCases.contains { save.stock($0) > 0 })
+        // Festtage: eine Extra-Aufgabe zum Sammeln
+        if activeEvent != nil {
+            save.quests?.append(GardenQuest(goal: .sammeln, target: 8, stars: 30 + level * 2, xp: 30 + level * 4))
+        }
         hudTick &+= 1
     }
 
@@ -744,6 +748,7 @@ extension GardenGame {
     func stationTick(elapsed: Double) {
         refreshQuestsIfNeeded()
         skipFinishedGuideSteps()
+        eventTick()
         updateBonds(elapsed: elapsed)
         // Heuboden: jeden Tag frisches Heu
         if stage(.heuboden) > 0, save.hayLoftDay != Self.dayKey(), !isDemo {
