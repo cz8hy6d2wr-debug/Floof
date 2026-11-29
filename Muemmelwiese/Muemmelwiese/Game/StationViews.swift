@@ -554,7 +554,6 @@ struct StatusTag: View {
 struct CarePlanSheet: View {
     let game: GardenGame
     @Environment(\.dismiss) private var dismiss
-    @State private var filter = 0
     @State private var careFor: CareTarget?
     @State private var expanded: UUID?
 
@@ -578,91 +577,29 @@ struct CarePlanSheet: View {
         let _ = game.hudTick
         let all = rows
         let urgent = all.filter(\.isUrgent)
-        let ready = all.filter { $0.rabbit.isReady }
-        let shown = filter == 1 ? urgent : (filter == 2 ? ready : all)
+        let soon = all.filter { !$0.isUrgent && !$0.needs.isEmpty }
+        let fine = all.filter { $0.needs.isEmpty }
         NavigationStack {
             List {
-                Section {
-                    HStack(spacing: 8) {
-                        summary("\(urgent.count)", "dringend", Color(hex: 0xE74C3C), "exclamationmark.triangle.fill")
-                        summary("\(all.filter { !$0.needs.isEmpty && !$0.isUrgent }.count)", "bald", Color(hex: 0xF0A04B), "clock.fill")
-                        summary("\(ready.count)", "bereit", MTheme.leaf, "house.and.flag.fill")
-                        summary("\(all.filter { $0.needs.isEmpty }.count)", "alles gut", Color(hex: 0x3F8FE0), "checkmark.seal.fill")
-                    }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-                    Picker("Filter", selection: $filter) {
-                        Text("Alle").tag(0)
-                        Text("Dringend").tag(1)
-                        Text("Bereit").tag(2)
-                    }
-                    .pickerStyle(.segmented)
+                // kompakte Zusammenfassung in einer Zeile
+                HStack(spacing: 6) {
+                    counter(urgent.count, "dringend", Color(hex: 0xE74C3C))
+                    counter(soon.count, "bald", Color(hex: 0xF0A04B))
+                    counter(all.filter { $0.rabbit.isReady }.count, "bereit", MTheme.leaf)
+                    counter(fine.count, "gut", Color(hex: 0x3F8FE0))
                 }
+                .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                .listRowBackground(Color.clear)
 
-                if shown.isEmpty {
-                    Section {
-                        Text(filter == 1 ? "Niemand braucht gerade dringend etwas. 💚" : "Hier ist gerade niemand.")
-                            .foregroundStyle(.secondary)
-                    }
+                if all.isEmpty {
+                    Text("Noch keine Kaninchen in der Station.").foregroundStyle(.secondary)
                 }
-
-                ForEach(shown) { row in
-                    let r = row.rabbit
-                    let needs = row.needs
-                    Section {
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 12) {
-                                RabbitPortrait(look: r.look, size: 52)
-                                    .background(Circle().fill(r.rarity.color.opacity(0.15)))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack(spacing: 6) {
-                                        Text(r.isVisitor ? "Neuankömmling" : r.name).font(.headline)
-                                        if game.partnerName(of: r) != nil { Text("💞").font(.caption) }
-                                    }
-                                    StatusTag(rabbit: r)
-                                }
-                                Spacer()
-                                if needs.isEmpty {
-                                    Image(systemName: "checkmark.seal.fill").font(.title2).foregroundStyle(MTheme.leaf)
-                                }
-                            }
-                            if needs.isEmpty {
-                                Text("Alles bestens 💚").font(.subheadline).foregroundStyle(MTheme.leaf)
-                            } else {
-                                FlowLayout { ForEach(needs) { NeedChip(need: $0) } }
-                                if expanded == r.id {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        ForEach(needs) { n in
-                                            Label { Text("\(Text("\(n.title):").bold()) \(n.how)") } icon: { Image(systemName: n.symbol) }
-                                                .font(.caption)
-                                        }
-                                    }
-                                    .padding(10)
-                                    .background(.background.secondary, in: .rect(cornerRadius: 12))
-                                }
-                            }
-                            HStack(spacing: 8) {
-                                if !needs.isEmpty {
-                                    Button(expanded == r.id ? "Weniger" : "Was hilft?") {
-                                        withAnimation { expanded = expanded == r.id ? nil : r.id }
-                                    }
-                                    .buttonStyle(.glass)
-                                }
-                                Spacer()
-                                Button { game.tool = .hand; game.selectedID = r.id; dismiss() } label: {
-                                    Label("Zeigen", systemImage: "scope")
-                                }
-                                .buttonStyle(.glass)
-                                Button { careFor = CareTarget(id: r.id) } label: {
-                                    Label("Pflegeraum", systemImage: "cross.case.fill")
-                                }
-                                .buttonStyle(.glassProminent).tint(MTheme.leaf)
-                            }
-                            .font(.footnote.weight(.semibold))
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
+                group("Dringend", urgent, Color(hex: 0xE74C3C))
+                group("Braucht bald etwas", soon, Color(hex: 0xF0A04B))
+                group("Alles bestens", fine, MTheme.leaf)
             }
+            .listStyle(.insetGrouped)
+            .environment(\.defaultMinListRowHeight, 44)
             .navigationTitle("Pflegeplan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
@@ -670,14 +607,122 @@ struct CarePlanSheet: View {
         }
     }
 
-    private func summary(_ value: String, _ title: String, _ color: Color, _ symbol: String) -> some View {
-        VStack(spacing: 3) {
-            Image(systemName: symbol).font(.footnote).foregroundStyle(color)
-            Text(value).font(.title3.weight(.bold)).monospacedDigit()
+    @ViewBuilder
+    private func group(_ title: String, _ list: [Row], _ color: Color) -> some View {
+        if !list.isEmpty {
+            Section {
+                ForEach(list) { row in rowView(row) }
+            } header: {
+                HStack(spacing: 6) {
+                    Circle().fill(color).frame(width: 8, height: 8)
+                    Text("\(title) · \(list.count)")
+                }
+            }
+        }
+    }
+
+    private func rowView(_ row: Row) -> some View {
+        let r = row.rabbit
+        let open = expanded == r.id
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(.snappy) { expanded = open ? nil : r.id }
+            } label: {
+                HStack(spacing: 10) {
+                    RabbitPortrait(look: r.look, size: 38)
+                        .background(Circle().fill(r.rarity.color.opacity(0.15)))
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 4) {
+                            Text(r.isVisitor ? "Neuankömmling" : r.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                            statusIcon(r)
+                            if game.partnerName(of: r) != nil { Text("💞").font(.caption2) }
+                        }
+                        if let top = row.needs.first {
+                            Text(top.title + (row.needs.count > 1 ? " +\(row.needs.count - 1)" : ""))
+                                .font(.caption).foregroundStyle(top.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E)).lineLimit(1)
+                        } else {
+                            Text(r.isReady ? "Vermittlungsbereit" : "Alles bestens").font(.caption).foregroundStyle(MTheme.leaf)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    lights(r)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            if open {
+                if !row.needs.isEmpty {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(row.needs) { n in
+                            HStack(alignment: .top, spacing: 6) {
+                                Image(systemName: n.symbol).font(.caption).frame(width: 16)
+                                    .foregroundStyle(n.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
+                                Text("\(Text(n.title).bold()) – \(n.how)").font(.caption)
+                            }
+                        }
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.background.secondary, in: .rect(cornerRadius: 10))
+                }
+                HStack(spacing: 8) {
+                    Button { game.tool = .hand; game.selectedID = r.id; dismiss() } label: {
+                        Label("Zeigen", systemImage: "scope").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                    Button { careFor = CareTarget(id: r.id) } label: {
+                        Label("Pflegeraum", systemImage: "cross.case.fill").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent).tint(MTheme.leaf)
+                }
+                .font(.footnote.weight(.semibold))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// Sechs kleine Ampeln: Futter, Laune, Fell, Krallen, Zähne, Gesundheit
+    private func lights(_ r: GardenRabbit) -> some View {
+        let health: Int = (r.illness != nil && r.illnessFound == true) ? 2 : ((!r.isVisitor && r.vaccinated != true) || r.illness != nil ? 1 : 0)
+        let items: [(String, Int)] = [
+            ("fork.knife", r.hunger < 30 ? 2 : (r.hunger < 55 ? 1 : 0)),
+            ("face.smiling", r.mood < 30 ? 2 : (r.mood < 60 ? 1 : 0)),
+            ("comb.fill", r.coatValue < 30 ? 2 : (r.coatValue < 50 ? 1 : 0)),
+            ("scissors", r.clawValue >= 80 ? 2 : (r.clawValue >= 60 ? 1 : 0)),
+            ("mouth.fill", r.teethValue >= 85 ? 2 : (r.teethValue >= 60 ? 1 : 0)),
+            ("cross.case.fill", health),
+        ]
+        return HStack(spacing: 3) {
+            ForEach(items.indices, id: \.self) { i in
+                Image(systemName: items[i].0)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 17, height: 17)
+                    .background([MTheme.leaf, Color(hex: 0xF0A04B), Color(hex: 0xE74C3C)][items[i].1].gradient, in: .circle)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Zustand")
+        .accessibilityValue(items.contains { $0.1 == 2 } ? "dringend" : (items.contains { $0.1 == 1 } ? "bald" : "gut"))
+    }
+
+    private func statusIcon(_ r: GardenRabbit) -> some View {
+        let (symbol, color): (String, Color) = r.isVisitor ? ("sparkles", Color(hex: 0x3F8FE0))
+            : (r.isKept ? ("heart.circle.fill", Color(hex: 0xE84A6F))
+               : (r.isReady ? ("house.and.flag.fill", MTheme.leaf) : ("cross.case.fill", Color(hex: 0x8E7A66))))
+        return Image(systemName: symbol).font(.caption2).foregroundStyle(color)
+    }
+
+    private func counter(_ n: Int, _ title: String, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Text("\(n)").font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(color)
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.1), in: .rect(cornerRadius: 12))
+        .padding(.vertical, 6)
+        .background(color.opacity(0.1), in: .capsule)
     }
 }
