@@ -61,6 +61,8 @@ struct RabbitActor {
     var blinkAt: Double = .random(in: 1...5)
     var twitchAt: Double = .random(in: 1...6)
     var lookAt: Double = 0
+    /// Ist auf dem Weg ins Innengehege
+    var headingInside = false
     var zzzAt: Double = 0
 
     var isHopping: Bool { hopT < 1 }
@@ -97,6 +99,8 @@ final class GardenGame {
     var celebrate = 0
     /// Gewählte Deko zum Aufstellen (Werkzeug „Gestalten“).
     var placing: DecorKind?
+    /// Blick ins Innengehege
+    var showsIndoorRoom = false
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
     var photoResult: PhotoResult?
     @ObservationIgnored var photoCache: [String: UIImage] = [:]
@@ -516,6 +520,34 @@ final class GardenGame {
         var a = actors[r.id] ?? RabbitActor()
         let night = isNight
 
+        // Im Innengehege: warm, ruhig, Heu aus der Raufe – nicht auf der Wiese unterwegs.
+        if r.isIndoors {
+            r.warmth = min(100, r.warmthValue + 0.6 * dt)
+            r.mood = min(100, r.mood + 0.015 * dt)
+            r.energy = min(100, r.energy + 0.2 * dt)
+            r.hunger = max(0, r.hunger - 0.015 * dt)
+            if r.hunger < 55, inventory.heu > 0, Double.random(in: 0...1) < dt * 0.2 {
+                inventory.heu -= 1
+                r.hunger = min(100, r.hunger + 30)
+                r.teeth = max(0, r.teethValue - 10)
+            }
+            r.coat = max(0, r.coatValue - 0.002 * r.look.breed.coatCare * dt)
+            r.claws = min(100, r.clawValue + 0.0006 * dt)
+            r.teeth = min(100, r.teethValue + 0.0005 * dt)
+            // Wieder warm → zurück auf die Wiese, wenn es draußen mild ist
+            // oder wenn draußen jemand friert und Platz unter der Lampe braucht.
+            let someoneWaiting = indoorFree <= 0 && save.rabbits.contains { !$0.isVisitor && !$0.isIndoors && $0.warmthValue < 45 }
+            if r.warmthValue >= 99, coldness == 0 || someoneWaiting {
+                r.indoors = nil
+                r.x = Self.hutch.x + .random(in: 0.02...0.1)
+                r.y = Self.hutch.y + .random(in: 0.1...0.16)
+                a = RabbitActor()
+            }
+            save.rabbits[i] = r
+            actors[r.id] = a
+            return
+        }
+
         // Bedürfnisse
         if !r.isVisitor {
             let p = r.personality
@@ -533,6 +565,24 @@ final class GardenGame {
             if r.clawValue > 70 { moodRate *= 1.3 }
             if r.teethValue > 70 || r.illness != nil { moodRate *= 1.4 }
             if r.teethValue >= 92, r.illness == nil { r.illness = .zahnspitzen; r.illnessFound = false }
+            // Wärme: bei Kälte kühlen sie aus (dichtes Fell hält länger warm), sonst wärmen sie sich wieder auf.
+            let cold = coldness * r.look.breed.coldSensitivity * (a.mode == .sleep ? 0.6 : 1)
+            if cold > 0 {
+                r.warmth = max(0, r.warmthValue - cold * dt)
+                if r.warmthValue < 25 { moodRate *= 1.5 }
+                if r.warmthValue < 15, r.illness == nil, Double.random(in: 0...1) < dt / 1800 {
+                    r.illness = .schnupfen
+                    r.illnessFound = stage(.quarantaene) > 0
+                }
+                // Kalt? Dann hoppelt es von selbst zum Innengehege.
+                if r.warmthValue < 45, indoorFree > 0, !a.headingInside, a.mode != .startled {
+                    a.headingInside = true
+                    a.mode = .wander
+                    a.goal = CGPoint(x: Self.hutch.x - 0.02, y: Self.hutch.y + 0.05)
+                }
+            } else {
+                r.warmth = min(100, r.warmthValue + 0.03 * dt)
+            }
             r.hunger = max(0, r.hunger - hungerRate * dt)
             if a.mode == .sleep {
                 r.energy = min(100, r.energy + 0.3 * dt)
@@ -835,6 +885,14 @@ final class GardenGame {
     }
 
     private func arrive(_ r: inout GardenRabbit, _ a: inout RabbitActor) {
+        if a.headingInside {
+            a.headingInside = false
+            if indoorFree > 0 {
+                r.indoors = true
+                if selectedID == r.id { selectedID = nil }
+                return
+            }
+        }
         switch a.mode {
         case .seekFood:
             if let id = a.foodID, let food = save.foods.first(where: { $0.id == id }) {
@@ -1174,7 +1232,7 @@ final class GardenGame {
 
     private func rabbitID(at p: CGPoint) -> UUID? {
         var best: (UUID, CGFloat)?
-        for r in save.rabbits {
+        for r in save.rabbits where !r.isIndoors {
             let s = scale(atY: r.y) * r.look.breed.bodyScale * 1.2
             let c = screen(r.x, r.y)
             let center = CGPoint(x: c.x, y: c.y - 22 * s)
@@ -1185,6 +1243,15 @@ final class GardenGame {
     }
 
     private func tap(_ p: CGPoint) {
+        // Innengehege antippen → hineinschauen
+        if stage(.innengehege) > 0 {
+            let c = screen(Self.hutch.x, Self.hutch.y)
+            let s = scale(atY: Self.hutch.y) * 1.25
+            if CGRect(x: c.x - 34 * s, y: c.y - 98 * s, width: 72 * s, height: 40 * s).contains(p) {
+                showsIndoorRoom = true
+                return
+            }
+        }
         if let id = rabbitID(at: p), let i = index(of: id) {
             var r = save.rabbits[i]
             var a = actors[id] ?? RabbitActor()
@@ -1494,6 +1561,22 @@ final class GardenGame {
     var availableFoods: [GardenFoodKind] {
         GardenFoodKind.allCases.filter { $0 != .zweige || inventory.zweige > 0 || season == .winter }
     }
+
+    /// Wie stark es draußen gerade auskühlt (Wärme-Verlust pro Sekunde).
+    var coldness: Double {
+        var c = 0.0
+        if isFreezing { c += 0.025 }
+        if snowAmount > 0.3 { c += 0.01 }
+        if rainAmount > 0.5 { c += 0.012 }
+        if season == .winter && isNight { c += 0.01 }
+        if let t = temperature, t < 5 { c += (5 - t) * 0.002 }
+        return c
+    }
+
+    /// Plätze unter den Wärmelampen
+    var indoorCapacity: Int { stage(.innengehege) * 2 }
+    var indoorRabbits: [GardenRabbit] { save.rabbits.filter(\.isIndoors) }
+    var indoorFree: Int { indoorCapacity - indoorRabbits.count }
 
     /// Seltenheit nach Stationslevel begrenzen (Glücksklee erlaubt eine Stufe mehr).
     func gatedRarity(_ r: Rarity, lucky: Bool) -> Rarity {

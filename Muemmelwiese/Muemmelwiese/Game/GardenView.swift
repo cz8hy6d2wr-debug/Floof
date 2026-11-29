@@ -100,6 +100,7 @@ struct GardenView: View {
         .sheet(isPresented: $showsHoppelgram) { HoppelgramSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsCarePlan) { CarePlanSheet(game: game).presentationSizing(.form) }
         .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
+        .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
         .sheet(item: Binding(get: { game.photoResult }, set: { game.photoResult = $0 })) { photo in
             PhotoSheet(game: game, photo: photo).presentationSizing(.form)
         }
@@ -262,6 +263,7 @@ struct GardenView: View {
         HStack(spacing: 8) {
             Menu {
                 Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
+                Button { game.showsIndoorRoom = true } label: { Label("Innengehege ansehen", systemImage: "lightbulb.max.fill") }
                 Button { showsAlbum = true } label: { Label("Mümmel-Album", systemImage: "book.pages.fill") }
                 Section {
                     Button { game.saveNow() } label: {

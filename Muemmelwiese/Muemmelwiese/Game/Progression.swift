@@ -453,13 +453,14 @@ struct CareNeed: Identifiable, Hashable {
 
 /// Ausbauten der Station – jede mit Stufen, Preis und Freischalt-Level.
 enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
-    case gehege, eigenesGehege, heuboden, quarantaene, pflegeraum, fotostudio, wintergarten
+    case gehege, eigenesGehege, innengehege, heuboden, quarantaene, pflegeraum, fotostudio, wintergarten
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .gehege: "Gehege-Anbau"
         case .eigenesGehege: "Eigenes Gehege"
+        case .innengehege: "Innengehege mit Wärmelampen"
         case .heuboden: "Heuboden"
         case .quarantaene: "Quarantäne-Box"
         case .pflegeraum: "Pflegeraum-Ausstattung"
@@ -472,6 +473,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: "square.grid.3x3.square"
         case .eigenesGehege: "heart.circle.fill"
+        case .innengehege: "lightbulb.max.fill"
         case .heuboden: "square.stack.3d.up.fill"
         case .quarantaene: "cross.case.fill"
         case .pflegeraum: "stethoscope"
@@ -484,7 +486,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: 5
         case .eigenesGehege: 4
-        case .heuboden, .pflegeraum: 3
+        case .heuboden, .pflegeraum, .innengehege: 3
         case .fotostudio: 2
         case .quarantaene, .wintergarten: 1
         }
@@ -495,6 +497,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: [120, 250, 450, 700, 1000][min(stage, 5) - 1]
         case .eigenesGehege: [100, 200, 350, 550][min(stage, 4) - 1]
+        case .innengehege: [140, 260, 420][min(stage, 3) - 1]
         case .heuboden: [80, 180, 320][min(stage, 3) - 1]
         case .quarantaene: 200
         case .pflegeraum: [90, 160, 260][min(stage, 3) - 1]
@@ -508,6 +511,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: [2, 4, 6, 8, 10][min(stage, 5) - 1]
         case .eigenesGehege: [3, 5, 8, 11][min(stage, 4) - 1]
+        case .innengehege: [2, 5, 8][min(stage, 3) - 1]
         case .heuboden: [1, 3, 6][min(stage, 3) - 1]
         case .quarantaene: 4
         case .pflegeraum: [2, 4, 7][min(stage, 3) - 1]
@@ -521,6 +525,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: "+2 Plätze für Schützlinge"
         case .eigenesGehege: "+1 Platz für eigene Kaninchen"
+        case .innengehege: "\(stage) Wärmelampe\(stage == 1 ? "" : "n") – \(stage * 2) warme Plätze"
         case .heuboden: "Jeden Tag \(stage * 8) Heu gratis"
         case .quarantaene: "Krankheiten von Neuankömmlingen sofort erkannt, Tierarzt 30 % günstiger"
         case .pflegeraum: ["Gummimatte: halb so viel Stress im Pflegeraum", "Profi-Krallenschere: schneidet mehr auf einmal",
@@ -534,7 +539,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
     var cozyPerStage: Int {
         switch self {
         case .gehege, .eigenesGehege: 2
-        case .heuboden, .wintergarten: 4
+        case .heuboden, .wintergarten, .innengehege: 4
         default: 1
         }
     }

@@ -691,6 +691,24 @@ enum GardenRenderer {
         let s = game.scale(atY: GardenGame.hutch.y) * 1.25
         let wood = Color(hex: 0xB48A62), woodDark = Color(hex: 0x7A5638)
 
+        // Innengehege: Anbau hinter dem Haus mit warm leuchtenden Fenstern (je Lampe eins)
+        let lamps = game.stage(.innengehege)
+        if lamps > 0 {
+            let b = CGRect(x: c.x - 30 * s, y: c.y - 86 * s, width: 64 * s, height: 26 * s)
+            ctx.fill(Path(b), with: .color(Color(hex: 0xC99A6B)))
+            var roofPath = Path()
+            roofPath.move(to: CGPoint(x: b.minX - 4 * s, y: b.minY + 1 * s)); roofPath.addLine(to: CGPoint(x: b.midX, y: b.minY - 10 * s))
+            roofPath.addLine(to: CGPoint(x: b.maxX + 4 * s, y: b.minY + 1 * s)); roofPath.closeSubpath()
+            ctx.fill(roofPath, with: .color(Color(hex: 0x7A4A35)))
+            for k in 0..<lamps {
+                let w = CGRect(x: b.minX + 8 * s + CGFloat(k) * 18 * s, y: b.minY + 7 * s, width: 11 * s, height: 10 * s)
+                ctx.fill(Path(ellipseIn: w.insetBy(dx: -6 * s, dy: -6 * s)),
+                         with: .radialGradient(Gradient(colors: [Color(hex: 0xFF9A4A).opacity(0.5), .clear]),
+                                               center: CGPoint(x: w.midX, y: w.midY), startRadius: 0, endRadius: 12 * s))
+                ctx.fill(Path(roundedRect: w, cornerRadius: 2 * s), with: .color(Color(hex: 0xFFB566)))
+            }
+        }
+
         // Wintergarten: Glasanbau rechts am Haus
         if game.stage(.wintergarten) > 0 {
             let g = CGRect(x: c.x + 46 * s, y: c.y - 40 * s, width: 30 * s, height: 40 * s)
@@ -1263,7 +1281,7 @@ enum GardenRenderer {
         let a = game.actors[r.id] ?? RabbitActor()
         let p = game.screen(r.x, r.y)
         let s = game.scale(atY: r.y) * r.look.breed.bodyScale * 1.12
-        if a.mode == .hide { return }
+        if a.mode == .hide || r.isIndoors { return }
         let pose = GardenRenderer.pose(for: r, actor: a, clock: game.clock)
         // Vermittlungsbereit: kleines Haus-Schild über dem Kopf
         if r.isReady {

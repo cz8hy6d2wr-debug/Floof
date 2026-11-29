@@ -218,6 +218,17 @@ enum GardenBreed: String, Codable, CaseIterable {
         }
     }
 
+    /// Wie schnell ein Kaninchen draußen auskühlt (dichtes Fell hält warm).
+    var coldSensitivity: Double {
+        switch self {
+        case .angora, .loewenkopf: 0.6
+        case .riese: 0.8
+        case .rex, .hermelin: 1.3
+        case .zwerg: 1.15
+        default: 1
+        }
+    }
+
     /// Wie schnell das Fell verfilzt (Angora braucht viel Pflege, Rex kaum).
     var coatCare: Double {
         switch self {
@@ -655,6 +666,12 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     var lastCheckup: Date?
     /// Geimpft (RHD und Myxomatose) – Voraussetzung für die Vermittlung
     var vaccinated: Bool?
+    /// Wärme 0…100 (draußen bei Kälte sinkt sie)
+    var warmth: Double?
+    var warmthValue: Double { warmth ?? 100 }
+    /// Liegt gerade im Innengehege unter einer Wärmelampe
+    var indoors: Bool?
+    var isIndoors: Bool { indoors == true }
 
     /// Gesund genug für ein neues Zuhause
     var isHealthy: Bool { clawValue < 60 && teethValue < 60 && illness == nil }
