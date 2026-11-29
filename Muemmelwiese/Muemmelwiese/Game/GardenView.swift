@@ -238,14 +238,14 @@ struct GardenView: View {
                         Text("\(game.eventTokens(event))").font(.caption.weight(.bold)).monospacedDigit()
                     }
                     .padding(.horizontal, 8).frame(height: 36)
-                    .overlay(alignment: .topTrailing) {
-                        if game.adventDay.map({ !game.adventOpened($0) }) ?? false {
-                            Circle().fill(Color(hex: 0xC8343A)).frame(width: 9, height: 9).offset(x: 2, y: -1)
-                        }
-                    }
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.tint(event.tint.opacity(0.3)).interactive(), in: .capsule)
+                .overlay(alignment: .topTrailing) {
+                    if game.adventDay.map({ !game.adventOpened($0) }) ?? false {
+                        Circle().fill(Color(hex: 0xC8343A)).frame(width: 9, height: 9).offset(x: 3, y: -3).allowsHitTesting(false)
+                    }
+                }
                 .accessibilityLabel("\(event.title): \(game.eventTokens(event)) \(event.token)")
             }
             CountButton(symbol: "checklist", count: game.claimableQuests, label: "Aufgaben") { showsStation = true }

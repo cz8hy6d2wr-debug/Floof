@@ -34,18 +34,21 @@ struct CountButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.headline).frame(width: 44, height: 44)
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        Text("\(count)")
-                            .font(.caption2.weight(.heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                            .background(MTheme.carrot, in: .capsule)
-                            .offset(x: 2, y: -2)
-                    }
-                }
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .circle)
+        // Die Zahl liegt außerhalb des Glas-Kreises, damit sie nicht abgeschnitten wird.
+        .overlay(alignment: .topTrailing) {
+            if count > 0 {
+                Text("\(count)")
+                    .font(.caption2.weight(.heavy)).foregroundStyle(.white)
+                    .lineLimit(1).fixedSize()
+                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                    .background(MTheme.carrot, in: .capsule)
+                    .offset(x: 4, y: -4)
+                    .allowsHitTesting(false)
+            }
+        }
         .accessibilityLabel(count > 0 ? "\(label), \(count) neu" : label)
     }
 }
