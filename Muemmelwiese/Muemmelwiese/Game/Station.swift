@@ -48,7 +48,7 @@ extension GardenGame {
         return true
     }
 
-    /// Behandlungskosten (Quarantäne-Box macht die Tierärztin günstiger)
+    /// Behandlungskosten (Quarantäne-Box macht den Tierarzt günstiger)
     func vetCost(_ r: GardenRabbit) -> Int {
         let base = r.illness?.cost ?? (r.teethValue >= 60 ? 15 : 0)
         return stage(.quarantaene) > 0 ? Int((Double(base) * 0.7).rounded()) : base
@@ -400,7 +400,8 @@ extension GardenGame {
         if r.coatValue < 50 { missing.append("Fellpflege") }
         if r.clawValue >= 60 { missing.append("Krallen schneiden") }
         if r.teethValue >= 60 { missing.append("Zähne") }
-        if r.illness != nil { missing.append(r.illnessFound == true ? "Tierärztin" : "Gesundheitscheck") }
+        if r.illness != nil { missing.append(r.illnessFound == true ? "Tierarzt" : "Gesundheitscheck") }
+        if r.vaccinated != true { missing.append("Impfung (Tierarzt)") }
         if Date.now.timeIntervalSince(r.joined) <= 8 * 60 { missing.append("Zeit zum Eingewöhnen") }
         return "Braucht noch: " + missing.joined(separator: ", ")
     }
@@ -418,12 +419,12 @@ extension GardenGame {
             if r.trust < 100 { add("Vertrauen \(Int(r.trust)) %", "heart.fill", urgent: false, "Futter in die Nähe legen, sanft streicheln oder bürsten.") }
         }
         if r.illness != nil {
-            if r.illnessFound == true { add("Tierärztin: \(r.illness!.title)", "cross.case.fill", urgent: true, "Im Pflegeraum Dr. Albers rufen.") }
+            if r.illnessFound == true { add("Tierarzt: \(r.illness!.title)", "cross.case.fill", urgent: true, "Zu Dr. Wagner – im Dorf oder aus dem Pflegeraum.") }
             else { add("Gesundheitscheck", "stethoscope", urgent: false, "Im Pflegeraum Mund, Ohr und Auge untersuchen.") }
         }
         if r.hunger < 30 { add("Hunger", "fork.knife", urgent: true, "Heu oder frisches Gras – langer Rasen ist Futter.") }
         else if r.hunger < 55 { add("Bald Hunger", "fork.knife", urgent: false, "Futter auslegen oder Rasen wachsen lassen.") }
-        if r.teethValue >= 85 { add("Zähne viel zu lang", "mouth.fill", urgent: true, "Tierärztin – und künftig mehr Heu und Zweige.") }
+        if r.teethValue >= 85 { add("Zähne viel zu lang", "mouth.fill", urgent: true, "Dr. Wagner – und künftig mehr Heu und Zweige.") }
         else if r.teethValue >= 60 { add("Zähne zu lang", "mouth.fill", urgent: false, "Mehr Heu und Apfelzweige füttern.") }
         if r.clawValue >= 80 { add("Krallen viel zu lang", "scissors", urgent: true, "Im Pflegeraum Krallen schneiden.") }
         else if r.clawValue >= 60 { add("Krallen schneiden", "scissors", urgent: false, "Im Pflegeraum die Pfoten antippen.") }
@@ -432,6 +433,7 @@ extension GardenGame {
         if r.mood < 30 { add("Langeweile", "face.dashed", urgent: true, "Streicheln, Löwenzahn oder Deko in der Nähe.") }
         else if r.mood < 60 && !r.isVisitor { add("Laune heben", "face.smiling", urgent: false, "Streicheln, Leckerli, Gesellschaft.") }
         if r.energy < 22 { add("Müde", "moon.zzz.fill", urgent: false, "Es legt sich gleich am Zuhause schlafen.") }
+        if !r.isVisitor && r.vaccinated != true { add("Impfung", "syringe.fill", urgent: false, "In der Tierarztpraxis im Dorf impfen lassen.") }
         if !r.isVisitor && !r.isKept {
             if r.friendship < 45 { add("Zuneigung \(Int(r.friendship)) %", "heart.text.square.fill", urgent: false, "Streicheln, bürsten und füttern.") }
             let settle = 8 * 60 - Date.now.timeIntervalSince(r.joined)
@@ -448,7 +450,7 @@ extension GardenGame {
 
     // MARK: - Pflegestation: Krallen, Zähne, Ohren & Augen
 
-    static let vetName = "Dr. Albers"
+    static let vetName = "Dr. Wagner"
 
     /// Eine Pfote: Krallen schneiden. Zutrauliche Kaninchen halten still, scheue zappeln manchmal.
     /// Gibt zurück, ob es geklappt hat.
@@ -533,7 +535,7 @@ extension GardenGame {
         r.lastCheckup = .now
         if r.illness != nil, r.illnessFound != true {
             r.illnessFound = true
-            showBanner("Beim Check entdeckt: \(r.illness!.title) – ab zur Tierärztin", symbol: "stethoscope", duration: 4)
+            showBanner("Beim Check entdeckt: \(r.illness!.title) – ab zu Dr. Wagner", symbol: "stethoscope", duration: 4)
         }
         if r.isVisitor { r.trust = min(r.hasOpenWish ? 60 : 100, r.trust + 3) } else { r.friendship = min(100, r.friendship + 1) }
         save.rabbits[i] = r
@@ -544,7 +546,7 @@ extension GardenGame {
         hudTick &+= 1
     }
 
-    /// Behandlung bei der Tierärztin (kostet Sterne).
+    /// Behandlung bei Dr. Wagner (kostet Sterne).
     func treat(_ id: UUID) -> Bool {
         guard let i = index(of: id) else { return false }
         var r = save.rabbits[i]
@@ -566,6 +568,103 @@ extension GardenGame {
         hudTick &+= 1
         persist()
         return true
+    }
+
+    // MARK: - Dorf Mümmelhausen
+
+    static let vaccineCost = 12
+
+    /// Impfen in der Tierarztpraxis (RHD und Myxomatose).
+    @discardableResult
+    func vaccinate(_ id: UUID) -> Bool {
+        guard let i = index(of: id), save.rabbits[i].vaccinated != true, inventory.sterne >= Self.vaccineCost else { return false }
+        inventory.sterne -= Self.vaccineCost
+        save.rabbits[i].vaccinated = true
+        notify.notificationOccurred(.success)
+        gainXP(6)
+        track(.pflege)
+        hudTick &+= 1
+        persist()
+        return true
+    }
+
+    var edithGiftReady: Bool { save.edithDay != Self.dayKey() }
+
+    /// Edith schenkt einmal am Tag etwas – im Winter mehr Heu, sonst Gemüse aus dem Garten.
+    func claimEdithGift() -> String? {
+        guard edithGiftReady else { return nil }
+        save.edithDay = Self.dayKey()
+        var parts: [String] = []
+        if season == .winter {
+            inventory.heu += 10; inventory.zweige += 2
+            parts = ["10 Heu", "2 Apfelzweige"]
+        } else {
+            inventory.heu += 5; inventory.moehre += 2; inventory.loewenzahn += 2
+            parts = ["5 Heu", "2 Möhren", "2 Löwenzahn"]
+        }
+        notify.notificationOccurred(.success)
+        gainXP(3)
+        hudTick &+= 1
+        persist()
+        return parts.joined(separator: ", ")
+    }
+
+    static let edithTips = [
+        "Kaninchen sollten nie allein leben – zu zweit sind sie viel glücklicher.",
+        "Heu ist das Wichtigste: Es hält die Zähne kurz und den Bauch gesund.",
+        "In der Dämmerung sind Kaninchen am muntersten. Dann gelingen die schönsten Fotos!",
+        "Angoras müssen fast täglich gebürstet werden, sonst verfilzt das Fell.",
+        "Im Frühling und Herbst ist Fellwechsel – da fliegen die Haare.",
+        "Impfen nicht vergessen: RHD und Myxomatose sind gefährlich.",
+        "Möhren sind Leckerlis, keine Hauptmahlzeit – zu viel Zucker.",
+        "Ein Luftsprung heißt „Binky“ – dann ist ein Kaninchen richtig glücklich.",
+    ]
+
+    /// Sammeln am Feld und Waldrand ist alle 2 Stunden möglich.
+    var forageReadyAt: Date { (save.lastForage ?? .distantPast).addingTimeInterval(2 * 3600) }
+
+    /// Löwenzahn und Apfelzweige sammeln – manchmal sitzt dort ein Fundtier.
+    func forage() -> (found: [String], rabbit: Bool)? {
+        guard Date.now >= forageReadyAt else { return nil }
+        save.lastForage = .now
+        var found: [String] = []
+        if season != .winter {
+            let n = Int.random(in: 2...4); inventory.loewenzahn += n; found.append("\(n) Löwenzahn")
+        }
+        let z = Int.random(in: 1...(season == .winter ? 3 : 2)); inventory.zweige += z; found.append("\(z) Apfelzweige")
+        if season == .herbst { inventory.heu += 4; found.append("4 Heu von der Wiese") }
+        var rabbit = false
+        if visitor == nil, stationResidents.count < capacity, Double.random(in: 0...1) < 0.2 {
+            spawnVisitor()
+            rabbit = true
+        }
+        gainXP(4)
+        hudTick &+= 1
+        persist()
+        return (found, rabbit)
+    }
+
+    var marketReady: Bool { save.marketDay != Self.dayKey() }
+
+    /// Vermittlungsstand auf dem Marktplatz: Menschen lernen deine Schützlinge persönlich kennen.
+    func holdMarketDay() -> Int {
+        guard marketReady else { return 0 }
+        save.marketDay = Self.dayKey()
+        var list = (save.adopters ?? []).filter { $0.expires > .now }
+        let candidates = stationResidents.filter { $0.isReady || $0.friendship > 40 }
+        var added = 0
+        for _ in 0..<2 where list.count < 5 && !candidates.isEmpty {
+            let via = candidates.randomElement()
+            list.append(Adopter.random(level: level, residents: stationResidents, taken: Set(list.map(\.name)), via: via))
+            added += 1
+        }
+        save.adopters = list
+        let fans = Int.random(in: 10...30) + level * 2
+        save.followers = followers + fans
+        gainXP(8)
+        hudTick &+= 1
+        persist()
+        return added
     }
 
     // MARK: - Takt (aus dem Spieltakt alle paar Sekunden)

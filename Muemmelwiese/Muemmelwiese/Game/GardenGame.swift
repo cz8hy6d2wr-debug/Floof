@@ -1015,7 +1015,7 @@ final class GardenGame {
 
     // MARK: - Besuch & Blumen
 
-    private func spawnVisitor(preset: PendingVisit? = nil) {
+    func spawnVisitor(preset: PendingVisit? = nil) {
         let lucky = save.luckyClover
         if preset == nil { save.luckyClover = false }
         let rarity = preset?.rarity ?? gatedRarity(Rarity.roll(cozy: cozy, lucky: lucky), lucky: lucky)
@@ -1946,6 +1946,7 @@ final class GardenGame {
             var r = GardenRabbit(name: name, look: look, rarity: rarity, personality: pers)
             r.x = x; r.y = y
             r.hunger = 70; r.mood = 85; r.energy = 90; r.friendship = 60
+            r.vaccinated = true
             return r
         }
         var guest = GardenRabbit(name: "Gast", look: RabbitLook(fur: .schoko, pattern: .loh, breed: .angora, accent: .schwarz),

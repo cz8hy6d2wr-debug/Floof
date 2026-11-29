@@ -522,7 +522,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         case .gehege: "+2 Plätze für Schützlinge"
         case .eigenesGehege: "+1 Platz für eigene Kaninchen"
         case .heuboden: "Jeden Tag \(stage * 8) Heu gratis"
-        case .quarantaene: "Krankheiten von Neuankömmlingen sofort erkannt, Tierärztin 30 % günstiger"
+        case .quarantaene: "Krankheiten von Neuankömmlingen sofort erkannt, Tierarzt 30 % günstiger"
         case .pflegeraum: ["Gummimatte: halb so viel Stress im Pflegeraum", "Profi-Krallenschere: schneidet mehr auf einmal",
                            "Otoskop: ein Check zeigt alles auf einmal"][min(stage, 3) - 1]
         case .fotostudio: "Fotos +\(stage * 6) Punkte"

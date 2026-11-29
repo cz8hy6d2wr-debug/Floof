@@ -237,11 +237,11 @@ final class CareRoom {
             let r2 = rabbit ?? r
             switch part.0 {
             case "zaehne":
-                if r2.illness == .zahnspitzen || r2.teethValue >= 85 { say("Zähne: viel zu lang – ab zur Tierärztin!", ok: false, duration: 4) }
+                if r2.illness == .zahnspitzen || r2.teethValue >= 85 { say("Zähne: viel zu lang – ab zu Dr. Wagner!", ok: false, duration: 4) }
                 else if r2.teethValue >= 60 { say("Zähne: etwas lang – mehr Heu und Apfelzweige füttern.", ok: false, duration: 4) }
                 else { say("Zähne: alles in Ordnung 😁", ok: true) }
             case "ohren":
-                say(r2.illness == .ohrmilben ? "Ohren: Krusten – Ohrmilben! Tierärztin nötig." : "Ohren: sauber 👂", ok: r2.illness != .ohrmilben, duration: 4)
+                say(r2.illness == .ohrmilben ? "Ohren: Krusten – Ohrmilben! Ab zu Dr. Wagner." : "Ohren: sauber 👂", ok: r2.illness != .ohrmilben, duration: 4)
             default:
                 say(r2.illness == .schnupfen ? "Augen & Nase: niest, feuchte Nase – Schnupfen." : "Augen & Nase: klar und trocken 👀",
                     ok: r2.illness != .schnupfen, duration: 4)

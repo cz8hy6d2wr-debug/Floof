@@ -475,7 +475,7 @@ enum Illness: String, Codable, CaseIterable {
         }
     }
 
-    /// Behandlung bei der Tierärztin (Sterne)
+    /// Behandlung bei Dr. Wagner (Sterne)
     var cost: Int {
         switch self {
         case .ohrmilben: 20
@@ -647,12 +647,14 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     /// Zahnlänge 0…100 (über 60 zu lang, über 85 Tierarzt)
     var teeth: Double?
     var teethValue: Double { teeth ?? 25 }
-    /// Erkrankung, die nur die Tierärztin behandeln kann
+    /// Erkrankung, die nur der Tierarzt behandeln kann
     var illness: Illness?
     /// Beim Gesundheitscheck schon entdeckt?
     var illnessFound: Bool?
     /// Zuletzt gründlich durchgecheckt
     var lastCheckup: Date?
+    /// Geimpft (RHD und Myxomatose) – Voraussetzung für die Vermittlung
+    var vaccinated: Bool?
 
     /// Gesund genug für ein neues Zuhause
     var isHealthy: Bool { clawValue < 60 && teethValue < 60 && illness == nil }
@@ -663,6 +665,7 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     /// Aufgepäppelt und bereit für ein neues Zuhause.
     var isReady: Bool {
         !isVisitor && !isKept && hunger >= 55 && mood >= 60 && friendship >= 45 && coatValue >= 50 && isHealthy
+            && vaccinated == true
             && Date.now.timeIntervalSince(joined) > 8 * 60
     }
 
@@ -851,6 +854,10 @@ struct GardenSave: Codable {
     var upgrades: [String: Int]?
     /// Tag des letzten Gratis-Heus vom Heuboden
     var hayLoftDay: String?
+    // Dorf
+    var edithDay: String?
+    var lastForage: Date?
+    var marketDay: String?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }

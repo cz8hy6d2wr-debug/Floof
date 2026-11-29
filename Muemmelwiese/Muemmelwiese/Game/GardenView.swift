@@ -23,6 +23,7 @@ struct GardenView: View {
     @State private var showsStation = GardenDemo.isActive && GardenDemo.screen == "station"
     @State private var showsAdoption = GardenDemo.isActive && GardenDemo.screen == "adoption"
     @State private var showsHoppelgram = false
+    @State private var showsMap = GardenDemo.isActive && GardenDemo.screen == "map"
     @State private var showsCarePlan = GardenDemo.isActive && GardenDemo.screen == "careplan"
     /// Faltbares iPhone aufgeklappt (Innendisplay ~4:3): Bedienung links und rechts vom Falz.
     @State private var unfolded = false
@@ -93,11 +94,12 @@ struct GardenView: View {
         }
         .sensoryFeedback(.selection, trigger: game.tool)
         .sheet(isPresented: $showsAlbum) { GardenAlbum(game: game).presentationSizing(.form) }
-        .sheet(isPresented: $showsShop) { GardenShop(game: game).presentationSizing(.form) }
+        .sheet(isPresented: $showsShop) { GardenShop(game: game, mode: .tierhandlung).presentationSizing(.form) }
         .sheet(isPresented: $showsStation) { StationSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsAdoption) { AdoptionSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsHoppelgram) { HoppelgramSheet(game: game).presentationSizing(.form) }
         .sheet(isPresented: $showsCarePlan) { CarePlanSheet(game: game).presentationSizing(.form) }
+        .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
         .sheet(item: Binding(get: { game.photoResult }, set: { game.photoResult = $0 })) { photo in
             PhotoSheet(game: game, photo: photo).presentationSizing(.form)
         }
@@ -259,7 +261,8 @@ struct GardenView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             Menu {
-                Button { showsShop = true } label: { Label("Shop", systemImage: "bag.fill") }
+                Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
+                Button { showsAlbum = true } label: { Label("Mümmel-Album", systemImage: "book.pages.fill") }
                 Section {
                     Button { game.saveNow() } label: {
                         Label {
@@ -324,13 +327,14 @@ struct GardenView: View {
         .padding(.top, 4)
     }
 
+    /// Dorfkarte: Tierhandlung, Baumarkt, Tierarzt, Edith, Feld und Marktplatz
     private var albumButton: some View {
-        Button { showsAlbum = true } label: {
-            Image(systemName: "book.pages.fill").font(.headline).frame(width: 44, height: 44)
+        Button { showsMap = true } label: {
+            Image(systemName: "map.fill").font(.headline).frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .accessibilityLabel("Mümmel-Album")
+        .glassEffect(.regular.tint(MTheme.leaf.opacity(0.3)).interactive(), in: .circle)
+        .accessibilityLabel("Dorfkarte")
     }
 
     private var foodPicker: some View {
@@ -786,8 +790,19 @@ struct HomePortrait: View {
     }
 }
 
-private struct GardenShop: View {
+enum ShopMode { case alle, tierhandlung, baumarkt
+    var title: String {
+        switch self {
+        case .alle: "Shop"
+        case .tierhandlung: "Tierhandlung „Hoppel & Co.“"
+        case .baumarkt: "Baumarkt „Hammer & Heu“"
+        }
+    }
+}
+
+struct GardenShop: View {
     let game: GardenGame
+    var mode: ShopMode = .alle
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -808,6 +823,7 @@ private struct GardenShop: View {
                     Text("Glückliche Kaninchen bringen regelmäßig Sterne – seltene mehr. Je gemütlicher die Wiese, desto seltener die Gäste.")
                 }
 
+                if mode != .baumarkt {
                 Section {
                     ForEach(GardenFoodKind.allCases.filter { $0.shopBundle != nil }) { kind in
                         let bundle = kind.shopBundle!
@@ -836,6 +852,9 @@ private struct GardenShop: View {
                     Text(game.season == .winter ? "Im Winter wächst kaum Gras – Heu und Zweige halten deine Kaninchen satt." : "")
                 }
 
+                }
+
+                if mode != .tierhandlung {
                 Section {
                     ForEach(StationUpgrade.allCases) { u in
                         let stage = game.stage(u)
@@ -909,6 +928,9 @@ private struct GardenShop: View {
                     }
                 }
 
+                }
+
+                if mode != .baumarkt {
                 Section("Deko") {
                     ForEach(DecorKind.allCases) { kind in
                         let owned = game.save.owned(kind)
@@ -937,8 +959,9 @@ private struct GardenShop: View {
                         }
                     }
                 }
+                }
             }
-            .navigationTitle("Shop")
+            .navigationTitle(mode.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
