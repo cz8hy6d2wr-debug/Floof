@@ -349,23 +349,26 @@ struct GardenView: View {
             .accessibilityLabel("Menü: Shop und Spielstand")
 
             Spacer(minLength: 0)
-            HStack(spacing: 11) {
+            HStack(spacing: 9) {
                 ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2) {
                         Image(systemName: kind.symbol).foregroundStyle(kind.tint).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
                         Text("\(game.inventory[kind])").monospacedDigit().contentTransition(.numericText())
+                            .fixedSize()   // Zahlen nie abschneiden
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(game.inventory[kind]) \(kind.title)")
                 }
-                HStack(spacing: 3) {
+                HStack(spacing: 2) {
                     Image(systemName: "star.fill").foregroundStyle(Color(hex: 0xE3A000)).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
                     Text("\(game.inventory.sterne)").monospacedDigit().contentTransition(.numericText())
+                        .fixedSize()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(game.inventory.sterne) Sterne")
             }
             .font(.subheadline.weight(.heavy))
+            .imageScale(.small)
             .foregroundStyle(Color(hex: 0x2A2118))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
@@ -376,6 +379,8 @@ struct GardenView: View {
                     .shadow(color: .black.opacity(0.22), radius: 6, y: 2)
             }
             .overlay { Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1) }
+            .fixedSize()
+            .layoutPriority(1)
             .animation(.snappy, value: game.inventory)
             Spacer(minLength: 0)
 
