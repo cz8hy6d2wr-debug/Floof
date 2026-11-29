@@ -104,11 +104,16 @@ final class GardenGame {
     var placing: DecorKind?
     /// Blick ins Innengehege
     var showsIndoorRoom = false
+    /// Wie viele Vollbild-Räume (Dorf, Pflegeraum, Innengehege) offen sind – solange ruht das Wiesen-Bild.
+    var coverDepth = 0
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
     var photoResult: PhotoResult?
     @ObservationIgnored var photoCache: [String: UIImage] = [:]
     @ObservationIgnored var xpCarry: Double = 0
     @ObservationIgnored var stationTimer: Double = 1
+    /// Alle 3 s neu berechnet statt bei jedem Oberflächen-Takt: aktuelles Fest und dringende Pflegefälle.
+    @ObservationIgnored var cachedEvent: GardenEvent? = GardenEvent.current()
+    @ObservationIgnored var cachedUrgent = 0
     var selectedDecorID: UUID?
 
     // MARK: Simulation

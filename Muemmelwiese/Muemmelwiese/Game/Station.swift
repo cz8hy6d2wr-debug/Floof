@@ -461,7 +461,8 @@ extension GardenGame {
     }
 
     /// Wie viele Kaninchen gerade dringend etwas brauchen.
-    var urgentCount: Int { save.rabbits.filter { r in needs(of: r).contains(where: \.urgent) }.count }
+    var urgentCount: Int { cachedUrgent }
+    func refreshUrgentCount() { cachedUrgent = save.rabbits.filter { r in needs(of: r).contains(where: \.urgent) }.count }
 
     // MARK: - Pflegestation: Krallen, Zähne, Ohren & Augen
 
@@ -749,6 +750,7 @@ extension GardenGame {
         refreshQuestsIfNeeded()
         skipFinishedGuideSteps()
         eventTick()
+        refreshUrgentCount()
         updateBonds(elapsed: elapsed)
         // Heuboden: jeden Tag frisches Heu
         if stage(.heuboden) > 0, save.hayLoftDay != Self.dayKey(), !isDemo {

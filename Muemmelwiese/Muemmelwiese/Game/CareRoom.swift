@@ -265,6 +265,7 @@ final class CareRoom {
 /// Der Pflegeraum im Vollbild.
 struct CareRoomView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var room: CareRoom
     @State private var dragStart: CGPoint?
 
@@ -274,7 +275,7 @@ struct CareRoomView: View {
 
     var body: some View {
         ZStack {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
+            TimelineView(.animation(minimumInterval: 1 / Double(room.game.lowPower ? 15 : 30), paused: scenePhase != .active)) { timeline in
                 Canvas(opaque: true) { ctx, size in
                     CareRoomRenderer.draw(room, in: &ctx, size: size, time: timeline.date.timeIntervalSinceReferenceDate)
                 }
@@ -299,6 +300,8 @@ struct CareRoomView: View {
         }
         .preferredColorScheme(.light)
         .statusBarHidden()
+        .onAppear { room.game.coverDepth += 1 }
+        .onDisappear { room.game.coverDepth = max(0, room.game.coverDepth - 1) }
         .task { await room.run() }
         .sensoryFeedback(.selection, trigger: room.tool)
     }

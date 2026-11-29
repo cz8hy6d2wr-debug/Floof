@@ -141,12 +141,13 @@ struct AdventGift {
 // MARK: - Spiel-Logik
 
 extension GardenGame {
-    var activeEvent: GardenEvent? { GardenEvent.current() }
+    var activeEvent: GardenEvent? { cachedEvent }
 
     func eventTokens(_ e: GardenEvent) -> Int { save.eventTokens?[e.rawValue] ?? 0 }
 
     /// Einmal pro Sekunde: Fest beginnt oder endet, Sachen auf der Wiese verstecken.
     func eventTick() {
+        cachedEvent = GardenEvent.current()
         guard !isDemo || GardenDemo.event != nil else { return }
         let event = activeEvent
         let key = event.map { "\($0.rawValue)-\(Calendar.current.component(.year, from: .now))" }

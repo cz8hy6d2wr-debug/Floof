@@ -139,6 +139,8 @@ struct TownMapView: View {
         }
         .preferredColorScheme(.light)
         .statusBarHidden()
+        .onAppear { game.coverDepth += 1 }
+        .onDisappear { game.coverDepth = max(0, game.coverDepth - 1) }
         .sheet(item: $open) { place in
             Group {
                 switch place {
@@ -151,7 +153,11 @@ struct TownMapView: View {
                 case .station: EmptyView()
                 }
             }
-            .presentationSizing(.form)
+.presentationSizing(.form)
+        }
+        // Deko gekauft → direkt zurück auf die Wiese zum Aufstellen
+        .onChange(of: game.tool) { _, tool in
+            if tool == .gestalten { open = nil; dismiss() }
         }
     }
 

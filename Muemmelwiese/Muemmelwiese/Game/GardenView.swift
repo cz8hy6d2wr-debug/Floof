@@ -35,7 +35,7 @@ struct GardenView: View {
     var body: some View {
         ZStack {
             // Feste, niedrige Bildrate statt 120 Hz ProMotion – spart den meisten Strom.
-            TimelineView(.animation(minimumInterval: 1 / Double(game.frameRate), paused: scenePhase != .active)) { timeline in
+            TimelineView(.animation(minimumInterval: 1 / Double(game.frameRate), paused: scenePhase != .active || game.coverDepth > 0)) { timeline in
                 Canvas(opaque: true) { ctx, size in
                     GardenRenderer.draw(game, in: &ctx, size: size,
                                         time: timeline.date.timeIntervalSinceReferenceDate)
@@ -202,7 +202,8 @@ struct GardenView: View {
             if let kind = game.weatherKind {
                 Image(systemName: kind.symbol(isDay: isDay)).symbolRenderingMode(.multicolor)
                 if let t = game.temperature { Text("\(Int(t.rounded()))°").monospacedDigit() }
-                Text(kind.title).foregroundStyle(.secondary)
+                // Bei einem Fest wird es in der Leiste eng – dann nur Symbol und Temperatur.
+                if game.activeEvent == nil { Text(kind.title).foregroundStyle(.secondary) }
             }
             Image(systemName: game.season.symbol).foregroundStyle(MTheme.leaf)
                 .accessibilityLabel(game.season.title)

@@ -19,6 +19,8 @@ struct IndoorRoomView: View {
         }
         .preferredColorScheme(.light)
         .statusBarHidden()
+        .onAppear { game.coverDepth += 1 }
+        .onDisappear { game.coverDepth = max(0, game.coverDepth - 1) }
     }
 
     private var hud: some View {
