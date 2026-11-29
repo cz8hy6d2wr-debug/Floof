@@ -1023,6 +1023,9 @@ struct GardenSave: Codable {
     var edithDay: String?
     var lastForage: Date?
     var marketDay: String?
+    /// Leitfaden „Erste Schritte“: aktueller Schritt, ausgeblendet?
+    var guide: Int?
+    var guideHidden: Bool?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }

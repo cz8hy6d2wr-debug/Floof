@@ -43,6 +43,7 @@ extension GardenGame {
         burst(.confetti, at: CGPoint(x: c.x + 60, y: c.y - 40), count: 40, color: .white)
         showBanner("\(u.title) Stufe \(next) gebaut – \(u.effect(for: next))", symbol: u.symbol, duration: 5)
         gainXP(15 + next * 5)
+        track(.ausbau)
         hudTick &+= 1
         persist()
         return true
@@ -110,6 +111,7 @@ extension GardenGame {
     // MARK: - Aufgaben
 
     func track(_ event: QuestEvent, _ amount: Int = 1) {
+        if !isDemo { advanceGuide(event) }
         guard var list = save.quests, !isDemo else { return }
         var changed = false
         for i in list.indices where !list[i].claimed && !list[i].done && list[i].goal.matches(event) {
@@ -123,11 +125,13 @@ extension GardenGame {
         if changed { save.quests = list; hudTick &+= 1 }
     }
 
-    static func dayKey(_ date: Date = .now) -> String {
+    private static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
-    }
+        return f
+    }()
+
+    static func dayKey(_ date: Date = .now) -> String { dayFormatter.string(from: date) }
 
     /// Neuer Tag → neue Aufgaben.
     func refreshQuestsIfNeeded() {
@@ -592,6 +596,7 @@ extension GardenGame {
         notify.notificationOccurred(.success)
         gainXP(6)
         track(.pflege)
+        track(.impfen)
         hudTick &+= 1
         persist()
         return true
@@ -738,6 +743,7 @@ extension GardenGame {
 
     func stationTick(elapsed: Double) {
         refreshQuestsIfNeeded()
+        skipFinishedGuideSteps()
         updateBonds(elapsed: elapsed)
         // Heuboden: jeden Tag frisches Heu
         if stage(.heuboden) > 0, save.hayLoftDay != Self.dayKey(), !isDemo {

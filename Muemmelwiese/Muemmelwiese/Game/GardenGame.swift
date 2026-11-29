@@ -39,7 +39,7 @@ struct GardenBanner: Equatable, Identifiable {
 
 /// Laufzeit-Zustand eines Kaninchens (Bewegung, Animation) – wird nicht gespeichert.
 struct RabbitActor {
-    enum Mode { case idle, wander, graze, seekFood, eat, sleep, flop, binky, groom, enter, leave, startled, seekDecor, hide, drink }
+    enum Mode { case idle, wander, graze, seekFood, eat, sleep, flop, binky, groom, enter, leave, startled, seekDecor, hide, drink, dig, play, cuddle }
 
     var mode: Mode = .idle
     var timer: Double = .random(in: 0.5...2)
@@ -64,6 +64,9 @@ struct RabbitActor {
     /// Ist auf dem Weg ins Innengehege
     var headingInside = false
     var zzzAt: Double = 0
+    /// Will mit diesem Kaninchen kuscheln
+    var cuddleWith: UUID?
+    var fxAt: Double = 0
 
     var isHopping: Bool { hopT < 1 }
 }
@@ -154,6 +157,8 @@ final class GardenGame {
     @ObservationIgnored var fog: Double = 0
     /// fallender Schnee (0…1) und Schneedecke auf der Wiese (0…1)
     @ObservationIgnored var snowAmount: Double = 0
+    /// Rollendes Spielzeug: Deko-ID → (Start, Ziel, Fortschritt)
+    @ObservationIgnored var rolls: [UUID: (from: CGPoint, to: CGPoint, t: Double)] = [:]
     @ObservationIgnored var snowCover: Double = 0
     @ObservationIgnored var windFactor: Double = 1
     /// Restzeit eines Blitzes (Sekunden)
@@ -333,6 +338,7 @@ final class GardenGame {
         updateWeather(dt)
         updateGrass(dt)
         updateBed(dt)
+        updateRolls(dt)
         for i in save.rabbits.indices.reversed() { updateRabbit(at: i, dt: dt) }
         updateParticles(dt)
 
@@ -499,6 +505,25 @@ final class GardenGame {
             save.grass[k] = min(1, save.grass[k] + base * (1 + 1.5 * w) * growth)
             if w > 0 { save.wet[k] = max(0, w - dt / 300) }
         }
+    }
+
+    /// Angestupste Bälle rollen sanft aus.
+    private func updateRolls(_ dt: Double) {
+        guard !rolls.isEmpty else { return }
+        for (id, roll) in rolls {
+            let t = min(1, roll.t + dt / 0.9)
+            let e = 1 - pow(1 - t, 3)
+            if let i = save.decor.firstIndex(where: { $0.id == id }) {
+                save.decor[i].x = Double(roll.from.x + (roll.to.x - roll.from.x) * e)
+                save.decor[i].y = Double(roll.from.y + (roll.to.y - roll.from.y) * e)
+            }
+            rolls[id] = t >= 1 ? nil : (roll.from, roll.to, t)
+        }
+    }
+
+    private func roll(_ d: GardenDecor, by dx: Double, _ dy: Double) {
+        let to = clampToLawn(CGPoint(x: d.x + dx, y: d.y + dy))
+        rolls[d.id] = (CGPoint(x: d.x, y: d.y), to, 0)
     }
 
     private func updateBed(_ dt: Double) {
@@ -781,6 +806,37 @@ final class GardenGame {
             r.mood = min(100, r.mood + 0.8 * dt)
             r.hunger = min(100, r.hunger + 0.3 * dt)
             if a.timer > 0 { return }
+        case .dig:
+            a.timer -= dt
+            r.mood = min(100, r.mood + 0.6 * dt)
+            r.claws = max(0, r.clawValue - 0.4 * dt)
+            if clock > a.fxAt {
+                a.fxAt = clock + 0.18
+                let p = screen(r.x, r.y)
+                let s = scale(atY: r.y)
+                for _ in 0..<2 {
+                    particles.append(GardenParticle(kind: .clip, p: CGPoint(x: p.x + 14 * s * a.facing, y: p.y - 4 * s),
+                                                    v: CGVector(dx: -a.facing * .random(in: 40...90), dy: -.random(in: 40...90)),
+                                                    life: 0.7, maxLife: 0.7, spin: .random(in: -6...6), color: Color(hex: 0x7A5A3A), gravity: 320))
+                }
+            }
+            if a.timer > 0 { return }
+        case .play:
+            a.timer -= dt
+            if a.timer > 0 { return }
+            binky(&r, &a)
+            return
+        case .cuddle:
+            a.timer -= dt
+            r.mood = min(100, r.mood + 0.5 * dt)
+            r.energy = min(100, r.energy + 0.1 * dt)
+            if clock > a.fxAt {
+                a.fxAt = clock + .random(in: 2.5...4)
+                let p = screen(r.x, r.y)
+                let s = scale(atY: r.y)
+                burst(.heart, at: CGPoint(x: p.x + 16 * s * a.facing, y: p.y - 50 * s), count: 1, color: .pink)
+            }
+            if a.timer > 0 { return }
         case .flop, .groom, .idle, .wander, .startled, .enter, .binky:
             a.timer -= dt
             if a.timer > 0 { return }
@@ -872,10 +928,17 @@ final class GardenGame {
             return
         }
         // Partner suchen die Nähe des anderen
-        if let pid = r.partner, roll < 0.32, let partner = save.rabbits.first(where: { $0.id == pid }) {
+        if let pid = r.partner, roll < 0.32, let partner = save.rabbits.first(where: { $0.id == pid }), !partner.isIndoors {
             a.mode = .wander
             let side: Double = r.x < partner.x ? -1 : 1
-            a.goal = clampToLawn(CGPoint(x: partner.x + side * 0.07, y: partner.y + .random(in: -0.02...0.02)))
+            a.goal = clampToLawn(CGPoint(x: partner.x + side * 0.06, y: partner.y + .random(in: -0.01...0.01)))
+            if r.mood > 45 { a.cuddleWith = pid }
+            return
+        }
+        // Ab und zu buddeln sie einfach so in der Wiese (nicht bei Regen oder Schnee).
+        if !raining, snowCover < 0.3, roll > 0.94 {
+            a.mode = .dig
+            a.timer = .random(in: 2...3.5)
             return
         }
         let toys = save.decor.filter(\.kind.isToy)
@@ -940,25 +1003,21 @@ final class GardenGame {
                 r.mood = min(100, r.mood + 8)
                 binky(&r, &a)
             case .weidenball:
-                // anstupsen, Ball rollt ein Stück weiter
+                // anstupsen – der Ball rollt weg, das Kaninchen freut sich
                 r.mood = min(100, r.mood + 10)
                 r.energy = max(0, r.energy - 3)
-                if let i = save.decor.firstIndex(where: { $0.id == d.id }) {
-                    let moved = clampToLawn(CGPoint(x: save.decor[i].x + Double(a.facing) * .random(in: 0.03...0.08),
-                                                    y: save.decor[i].y + .random(in: -0.02...0.02)))
-                    save.decor[i].x = moved.x; save.decor[i].y = moved.y
-                }
-                binky(&r, &a)
+                roll(d, by: Double(a.facing) * .random(in: 0.06...0.12), .random(in: -0.025...0.025))
+                a.mode = .play
+                a.timer = .random(in: 0.8...1.2)
             case .snackball:
                 r.mood = min(100, r.mood + 8)
                 r.hunger = min(100, r.hunger + 6)
                 r.energy = max(0, r.energy - 2)
-                if let i = save.decor.firstIndex(where: { $0.id == d.id }) {
-                    let moved = clampToLawn(CGPoint(x: save.decor[i].x + Double(a.facing) * .random(in: 0.02...0.05), y: save.decor[i].y))
-                    save.decor[i].x = moved.x; save.decor[i].y = moved.y
-                }
-                a.mode = .groom
-                a.timer = .random(in: 2...3.5)
+                roll(d, by: Double(a.facing) * .random(in: 0.03...0.06), 0)
+                a.mode = .play
+                a.timer = .random(in: 1.2...1.8)
+                let sp = screen(d.x, d.y)
+                burst(.petal, at: CGPoint(x: sp.x, y: sp.y - 8), count: 3, color: Color(hex: 0x7FA34A))
             case .kartonburg:
                 r.mood = min(100, r.mood + 7)
                 a.mode = .hide
@@ -969,8 +1028,7 @@ final class GardenGame {
                 r.mood = min(100, r.mood + 12)
                 r.claws = max(0, r.clawValue - 4)   // Buddeln nutzt die Krallen ab
                 r.energy = max(0, r.energy - 4)
-                burst(.clip, at: screen(d.x, d.y), count: 10, color: Color(hex: 0x8A6A44))
-                a.mode = .groom
+                a.mode = .dig
                 a.timer = .random(in: 3...5)
             case .holzbruecke:
                 r.mood = min(100, r.mood + 6)
@@ -989,6 +1047,22 @@ final class GardenGame {
             a.timer = .random(in: 1...2.5)
         case .leave:
             a.goal = CGPoint(x: r.x < 0.5 ? -0.12 : 1.12, y: r.y)
+        case .wander where a.cuddleWith != nil:
+            let pid = a.cuddleWith!
+            a.cuddleWith = nil
+            if let j = save.rabbits.firstIndex(where: { $0.id == pid }), !save.rabbits[j].isIndoors,
+               hypot(save.rabbits[j].x - r.x, save.rabbits[j].y - r.y) < 0.12,
+               var b = actors[pid], [.idle, .groom, .flop, .wander, .graze].contains(b.mode), !b.isHopping {
+                let len = Double.random(in: 9...16)
+                a.mode = .cuddle; a.timer = len
+                a.facing = save.rabbits[j].x >= r.x ? 1 : -1
+                b.mode = .cuddle; b.timer = len; b.goal = nil; b.cuddleWith = nil
+                b.facing = -a.facing
+                actors[pid] = b
+            } else {
+                a.mode = .idle
+                a.timer = .random(in: 0.8...2)
+            }
         default:
             a.mode = .idle
             a.timer = .random(in: 0.8...3)
@@ -1753,6 +1827,8 @@ final class GardenGame {
         let p = clampToLawn(w)
         inventory[kind] -= 1
         track(.futtern(kind))
+        // Letzten Snack verfüttert → zurück zum Heu, damit die Auswahl nicht ins Leere zeigt.
+        if kind.isSnack, inventory[kind] == 0, foodChoice == kind { foodChoice = .heu }
         gainXP(1)
         save.foods.append(GardenFood(kind: kind, x: p.x, y: p.y))
         light.impactOccurred()

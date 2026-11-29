@@ -138,6 +138,7 @@ struct GardenView: View {
                                 stationBar
                                 albumButton
                             }
+                            guideCard
                             bannerView
                         }
                         .frame(maxWidth: .infinity)
@@ -159,6 +160,7 @@ struct GardenView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         topBar
                         stationBar
+                        guideCard
                         bannerView
                         Spacer(minLength: 0)
                         panels
@@ -175,6 +177,7 @@ struct GardenView: View {
                 VStack(spacing: 10) {
                     topBar
                     stationBar
+                    guideCard
                     bannerView
                     Spacer(minLength: 0)
                     panels
@@ -227,6 +230,25 @@ struct GardenView: View {
         }
     }
 
+    /// Leitfaden „Erste Schritte“ – nur solange keine Kaninchen-Karte offen ist, damit es nicht zu voll wird.
+    @ViewBuilder private var guideCard: some View {
+        if game.selectedID == nil, game.tool != .gestalten {
+            GuideCard(game: game) { action in
+                switch action {
+                case .hand: game.tool = .hand
+                case .mower: game.tool = .maeher
+                case .food: game.tool = .futter
+                case .brush: game.tool = .buerste
+                case .camera: game.tool = .foto
+                case .map: showsMap = true
+                case .hoppelgram: showsHoppelgram = true
+                case .shop: showsShop = true
+                case .adoption: showsAdoption = true
+                }
+            }
+        }
+    }
+
     @ViewBuilder private var bannerView: some View {
         if let banner = game.banner {
             Label(banner.text, systemImage: banner.symbol)
@@ -264,6 +286,9 @@ struct GardenView: View {
             Menu {
                 Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
                 Button { game.showsIndoorRoom = true } label: { Label("Innengehege ansehen", systemImage: "lightbulb.max.fill") }
+                if game.save.guideHidden == true, (game.save.guide ?? 0) < GuideStep.allCases.count {
+                    Button { game.hideGuide(false) } label: { Label("Erste Schritte einblenden", systemImage: "signpost.right.fill") }
+                }
                 Button { showsAlbum = true } label: { Label("Mümmel-Album", systemImage: "book.pages.fill") }
                 Section {
                     Button { game.saveNow() } label: {

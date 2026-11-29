@@ -1157,7 +1157,14 @@ enum GardenRenderer {
         ctx.drawLayer { l in
             l.translateBy(x: p.x, y: p.y)
             l.scaleBy(x: s, y: s)
-            decorShape(&l, kind: d.kind, time: time, seed: Int(d.x * 1000))
+            if d.kind == .weidenball || d.kind == .snackball {
+                // Schatten bleibt liegen, der Ball dreht sich mit der Strecke
+                l.fill(Path(ellipseIn: CGRect(x: -14, y: -3, width: 28, height: 6)), with: .color(.black.opacity(0.16)))
+                l.translateBy(x: 0, y: -12)
+                l.rotate(by: .radians(d.x * 60 + d.y * 20))
+                l.translateBy(x: 0, y: 12)
+            }
+            decorShape(&l, kind: d.kind, time: time, seed: d.kind == .weidenball || d.kind == .snackball ? 7 : Int(d.x * 1000))
         }
     }
 
@@ -1297,7 +1304,6 @@ enum GardenRenderer {
             ctx.fill(ellipse(-40, -12, 10, 24), with: .color(Color(hex: 0x3B2618)))
             ctx.fill(ellipse(40, -12, 10, 24), with: .color(Color(hex: 0x2F1E13)))
         case .weidenball:
-            ctx.fill(ellipse(0, 0, 28, 6), with: .color(shadow))
             ctx.fill(ellipse(0, -12, 24, 24), with: .color(Color(hex: 0xC69B5E)))
             var weave = Path()
             for k in 0..<4 {
@@ -1308,7 +1314,6 @@ enum GardenRenderer {
             ctx.stroke(weave, with: .color(Color(hex: 0x8E6A3A)), lineWidth: 1.4)
             ctx.fill(ellipse(-4, -17, 7, 4), with: .color(.white.opacity(0.25)))
         case .snackball:
-            ctx.fill(ellipse(0, 0, 28, 6), with: .color(shadow))
             ctx.fill(ellipse(0, -12, 24, 24), with: .radialGradient(Gradient(colors: [Color(hex: 0x7EC8E3), Color(hex: 0x2E86AB)]),
                                                                     center: CGPoint(x: -4, y: -16), startRadius: 1, endRadius: 14))
             for k in 0..<5 {
@@ -1457,6 +1462,23 @@ enum GardenRenderer {
             pose.happy = true
         case .startled:
             pose.earsBack = 0.5
+        case .dig:
+            // Vorderpfoten scharren schnell, Kopf tief, Po wackelt
+            pose.headDown = 0.75
+            pose.groom = CGFloat(sin(clock * 22))
+            pose.stretch = 1 + 0.04 * CGFloat(sin(clock * 22))
+            pose.earsBack = 0.3
+        case .play:
+            // Nase anstupsen: Kopf nach vorn und zurück
+            pose.headDown = 0.35 + 0.35 * CGFloat(max(0, sin(clock * 12)))
+            pose.happy = true
+            pose.earTwitch = CGFloat(sin(clock * 14)) * 0.15
+        case .cuddle:
+            pose.eyesClosed = true
+            pose.happy = true
+            pose.earsBack = 0.85
+            pose.headDown = 0.15
+            pose.breath = 1 + 0.03 * CGFloat(sin(clock * 1.5))
         default:
             break
         }

@@ -117,6 +117,8 @@ enum QuestEvent {
     case posten
     case buersten
     case pflege
+    case impfen
+    case ausbau
 }
 
 enum QuestGoal: Codable, Hashable {
