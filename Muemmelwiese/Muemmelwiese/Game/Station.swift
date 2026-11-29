@@ -220,6 +220,9 @@ extension GardenGame {
         case .flop: score += 28; notes.append("Herrlich entspannt ausgestreckt")
         case .eat, .graze: score += 16; notes.append("Beim Mümmeln")
         case .groom: score += 12; notes.append("Beim Putzen")
+        case .allogroom, .cuddle: score += 30; notes.append("Putzen sich gegenseitig – Freundschaft pur 💕")
+        case .play: score += 22; notes.append("Mitten im Spiel")
+        case .dig: score += 18; notes.append("Beim Buddeln erwischt")
         case .drink: score += 12; notes.append("Am Teich")
         case .sleep: score += 6; notes.append("Schläft – süß, aber etwas langweilig")
         case .startled: score -= 10; notes.append("Verwackelt – es hat sich erschreckt")
@@ -327,10 +330,30 @@ extension GardenGame {
         return max(4 * 60, base)
     }
 
+    /// Gibt es überhaupt Schützlinge, die diese Wünsche zusammen erfüllen (unabhängig davon, ob sie schon bereit sind)?
+    func isSolvable(_ a: Adopter) -> Bool {
+        let pool = stationResidents
+        if a.count == 1 { return pool.contains { a.fits([$0]) } }
+        for i in pool.indices {
+            for j in pool.indices where j > i {
+                let pair = [pool[i], pool[j]]
+                // Partner bleiben zusammen: ein Paar mit fremdem Partner zählt nicht
+                if pair.allSatisfy({ r in r.partner.map { p in pair.contains { $0.id == p } } ?? true }), a.fits(pair) { return true }
+            }
+        }
+        return false
+    }
+
     /// Neue Anfragen nur für Schützlinge, die auf Hoppelgram gezeigt wurden.
     func updateAdopters() {
         guard !isDemo else { return }
         var list = (save.adopters ?? []).filter { $0.expires > .now }
+        // Anfragen, die kein Schützling mehr erfüllen kann (vermittelt, behalten …), ziehen sich zurück.
+        let before = list.count
+        list.removeAll { !isSolvable($0) }
+        if list.count < before {
+            showBanner("Eine Anfrage passt zu keinem Schützling mehr – die Leute suchen woanders weiter.", symbol: "envelope.open", duration: 4)
+        }
         let postedIDs = Set(posts.filter { !$0.adopted }.map(\.rabbitID))
         let posted = stationResidents.filter { postedIDs.contains($0.id) }
         if list.count < 3, !posted.filter({ !$0.isKept }).isEmpty {

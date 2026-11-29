@@ -39,7 +39,7 @@ struct GardenBanner: Equatable, Identifiable {
 
 /// Laufzeit-Zustand eines Kaninchens (Bewegung, Animation) – wird nicht gespeichert.
 struct RabbitActor {
-    enum Mode { case idle, wander, graze, seekFood, eat, sleep, flop, binky, groom, enter, leave, startled, seekDecor, hide, drink, dig, play, cuddle }
+    enum Mode { case idle, wander, graze, seekFood, eat, sleep, flop, binky, groom, enter, leave, startled, seekDecor, hide, drink, dig, play, cuddle, allogroom }
 
     var mode: Mode = .idle
     var timer: Double = .random(in: 0.5...2)
@@ -66,6 +66,8 @@ struct RabbitActor {
     var zzzAt: Double = 0
     /// Will mit diesem Kaninchen kuscheln
     var cuddleWith: UUID?
+    /// Will diesem Kaninchen das Fell putzen
+    var groomWith: UUID?
     var fxAt: Double = 0
 
     var isHopping: Bool { hopT < 1 }
@@ -841,6 +843,23 @@ final class GardenGame {
             if a.timer > 0 { return }
             binky(&r, &a)
             return
+        case .allogroom:
+            a.timer -= dt
+            r.mood = min(100, r.mood + 0.4 * dt)
+            if let fid = a.cuddleWith, let j = save.rabbits.firstIndex(where: { $0.id == fid }) {
+                save.rabbits[j].coat = min(100, save.rabbits[j].coatValue + 0.9 * dt)
+                save.rabbits[j].mood = min(100, save.rabbits[j].mood + 0.5 * dt)
+                if clock > a.fxAt {
+                    a.fxAt = clock + .random(in: 1.6...2.6)
+                    let f = save.rabbits[j]
+                    let p = screen(f.x, f.y)
+                    let s = scale(atY: f.y)
+                    burst(.sparkle, at: CGPoint(x: p.x, y: p.y - 40 * s), count: 2, color: Color(hex: 0xFFF2B0))
+                    if Bool.random() { burst(.heart, at: CGPoint(x: p.x - a.facing * 10 * s, y: p.y - 52 * s), count: 1, color: .pink) }
+                }
+            }
+            if a.timer > 0 { return }
+            a.cuddleWith = nil
         case .cuddle:
             a.timer -= dt
             r.mood = min(100, r.mood + 0.5 * dt)
@@ -949,6 +968,20 @@ final class GardenGame {
             a.goal = clampToLawn(CGPoint(x: partner.x + side * 0.06, y: partner.y + .random(in: -0.01...0.01)))
             if r.mood > 45 { a.cuddleWith = pid }
             return
+        }
+        // Gegenseitiges Putzen: Freunde (besonders Partner) putzen sich das Fell – das stärkt die Bindung.
+        if r.mood > 40, Double.random(in: 0...1) < (r.partner != nil ? 0.12 : 0.06) {
+            let near = save.rabbits.filter {
+                !$0.isVisitor && !$0.isIndoors && $0.id != r.id && hypot($0.x - r.x, $0.y - r.y) < 0.35
+                    && (actors[$0.id].map { [.idle, .groom, .flop, .graze].contains($0.mode) && !$0.isHopping } ?? false)
+            }
+            if let friend = near.first(where: { $0.id == r.partner }) ?? near.randomElement() {
+                a.mode = .wander
+                a.groomWith = friend.id
+                let side: Double = r.x < friend.x ? -1 : 1
+                a.goal = clampToLawn(CGPoint(x: friend.x + side * 0.055, y: friend.y + .random(in: -0.008...0.008)))
+                return
+            }
         }
         // Ab und zu buddeln sie einfach so in der Wiese (nicht bei Regen oder Schnee).
         if !raining, snowCover < 0.3, roll > 0.94 {
@@ -1062,6 +1095,23 @@ final class GardenGame {
             a.timer = .random(in: 1...2.5)
         case .leave:
             a.goal = CGPoint(x: r.x < 0.5 ? -0.12 : 1.12, y: r.y)
+        case .wander where a.groomWith != nil:
+            let fid = a.groomWith!
+            a.groomWith = nil
+            if let j = save.rabbits.firstIndex(where: { $0.id == fid }), !save.rabbits[j].isIndoors,
+               hypot(save.rabbits[j].x - r.x, save.rabbits[j].y - r.y) < 0.12,
+               var b = actors[fid], [.idle, .groom, .flop, .wander, .graze].contains(b.mode), !b.isHopping {
+                let len = Double.random(in: 6...11)
+                a.mode = .allogroom; a.timer = len
+                a.facing = save.rabbits[j].x >= r.x ? 1 : -1
+                a.cuddleWith = fid
+                // Der Freund genießt mit geschlossenen Augen
+                b.mode = .cuddle; b.timer = len + 0.5; b.goal = nil; b.cuddleWith = nil; b.groomWith = nil
+                actors[fid] = b
+            } else {
+                a.mode = .idle
+                a.timer = .random(in: 0.8...2)
+            }
         case .wander where a.cuddleWith != nil:
             let pid = a.cuddleWith!
             a.cuddleWith = nil

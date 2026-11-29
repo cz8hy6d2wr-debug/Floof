@@ -1608,6 +1608,13 @@ enum GardenRenderer {
             pose.headDown = 0.35 + 0.35 * CGFloat(max(0, sin(clock * 12)))
             pose.happy = true
             pose.earTwitch = CGFloat(sin(clock * 14)) * 0.15
+        case .allogroom:
+            // putzt dem Freund mit kleinen Leckbewegungen Kopf und Ohren
+            pose.headDown = 0.4 + 0.18 * CGFloat(sin(clock * 9))
+            pose.chew = CGFloat(sin(clock * 15))
+            pose.happy = true
+            pose.earsBack = 0.35
+            pose.eyesClosed = Int(clock * 1.3) % 3 == 0
         case .cuddle:
             pose.eyesClosed = true
             pose.happy = true

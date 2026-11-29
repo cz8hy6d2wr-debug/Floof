@@ -294,7 +294,7 @@ enum AdopterWish: Codable, Hashable {
         case .klein: r.look.breed.bodyScale < 0.95
         case .gross: r.look.breed.bodyScale > 1.04
         case .schlappohren: r.look.breed == .widder
-        case .sehrZutraulich: r.friendship >= 80
+        case .sehrZutraulich: r.friendship >= 70
         }
     }
 
@@ -365,16 +365,26 @@ struct Adopter: Codable, Identifiable, Hashable {
         // Partner gibt es nur zu zweit – sonst nehmen viele ohnehin zwei.
         let count = via?.partner != nil ? 2 : (Double.random(in: 0...1) < 0.45 && residents.count >= 2 ? 2 : 1)
         var wishes: [AdopterWish] = []
-        if let base = via ?? residents.randomElement(), via != nil || Double.random(in: 0...1) < 0.7 {
+        // Wünsche kommen immer von Kaninchen, die wirklich in der Station sind – so ist jede Anfrage lösbar.
+        if let base = via ?? residents.randomElement() {
+            // Wer zwei nimmt, wünscht sich etwas, das genau diese zwei zusammen erfüllen.
+            var group = [base]
+            if count == 2 {
+                if let pid = base.partner, let p = residents.first(where: { $0.id == pid }) { group.append(p) }
+                else if let other = residents.filter({ $0.id != base.id }).randomElement() { group.append(other) }
+            }
             wishes.append(AdopterWish.matching(base))
-            if level >= 4, Double.random(in: 0...1) < 0.4, let other = residents.randomElement() {
-                let w = AdopterWish.matching(other)
+            if level >= 4, Double.random(in: 0...1) < 0.4 {
+                // Ein Kaninchen allein muss beide Wünsche erfüllen – also beide vom selben nehmen.
+                let w = AdopterWish.matching(group.last!)
                 if !wishes.contains(w) { wishes.append(w) }
+            }
+            if level >= 6, Double.random(in: 0...1) < 0.25, group.contains(where: { $0.friendship >= 50 }) {
+                wishes.append(.sehrZutraulich)
             }
         } else {
             wishes.append(AdopterWish.random())
         }
-        if level >= 6, Double.random(in: 0...1) < 0.25 { wishes.append(.sehrZutraulich) }
         let stars = (30 + level * 6) * count + wishes.count * 10
         return Adopter(name: person.0, symbol: person.1, story: person.2, wishes: wishes, count: count,
                        stars: stars, xp: 40 + level * 8 + (count - 1) * 30,
