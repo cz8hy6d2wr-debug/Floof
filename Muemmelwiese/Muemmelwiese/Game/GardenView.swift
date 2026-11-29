@@ -453,8 +453,8 @@ struct GardenView: View {
     }
 
     private func toolbar(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
-        return GlassEffectContainer(spacing: 6) {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 5)) : AnyLayout(HStackLayout(spacing: 4))
+        return GlassEffectContainer(spacing: 4) {
             layout {
                 // Mähen und Gießen teilen sich den Platz „Rasen“ (Umschalter darüber).
                 ForEach([GardenTool.hand, .buerste, .maeher, .futter, .foto, .gestalten]) { tool in
@@ -463,10 +463,17 @@ struct GardenView: View {
                     Button { select(isLawn && active ? game.tool : tool) } label: {
                         VStack(spacing: 3) {
                             Image(systemName: isLawn && game.tool == .giesskanne ? GardenTool.giesskanne.symbol : tool.symbol)
-                                .font(.title3.weight(.semibold))
-                            Text(isLawn ? "Rasen" : tool.title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                                .font(.system(size: 18, weight: .semibold))
+                            // Beschriftung bleibt immer innerhalb der Form (schrumpft bei Bedarf)
+                            Text(isLawn ? "Rasen" : tool.title)
+                                .font(.system(size: 10, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .allowsTightening(true)
                         }
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: vertical ? 46 : 54)
+                        .clipShape(.rect(cornerRadius: 22))
                         .foregroundStyle(active ? Color.white : Color.primary)
                         .contentShape(.rect)
                     }
