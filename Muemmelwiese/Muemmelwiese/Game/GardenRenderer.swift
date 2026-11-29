@@ -904,7 +904,18 @@ enum GardenRenderer {
         let s = game.scale(atY: food.y) * (0.55 + 0.45 * CGFloat(food.amount))
         ctx.fill(Path(ellipseIn: CGRect(x: p.x - 16 * s, y: p.y - 4 * s, width: 32 * s, height: 8 * s)), with: .color(.black.opacity(0.15)))
         let seed = Int(food.id.uuidString.hashValue & 0xFFFF)
-        switch food.kind {
+        ctx.drawLayer { l in
+            l.translateBy(x: p.x, y: p.y)
+            l.scaleBy(x: s, y: s)
+            foodShape(&l, kind: food.kind, seed: seed)
+        }
+    }
+
+    /// Futter am Boden bei (0, 0), Maßstab 1.
+    static func foodShape(_ ctx: inout GraphicsContext, kind: GardenFoodKind, seed: Int) {
+        let p = CGPoint.zero
+        let s: CGFloat = 1
+        switch kind {
         case .heu:
             var mound = Path()
             mound.addEllipse(in: CGRect(x: p.x - 17 * s, y: p.y - 14 * s, width: 34 * s, height: 16 * s))
@@ -966,6 +977,57 @@ enum GardenRenderer {
                 rings.move(to: CGPoint(x: x, y: p.y - 4 * s)); rings.addLine(to: CGPoint(x: x + 1 * s, y: p.y - 1 * s))
             }
             ctx.stroke(rings, with: .color(Color(hex: 0xB9561C)), lineWidth: 1 * s)
+        case .timothyKissen:
+            // gepresstes Heukissen mit Halmen und Schnur
+            let pillow = Path(roundedRect: CGRect(x: -16, y: -15, width: 32, height: 14), cornerRadius: 6)
+            ctx.fill(pillow, with: .linearGradient(Gradient(colors: [Color(hex: 0xD9C06A), Color(hex: 0xB8973E)]),
+                                                   startPoint: CGPoint(x: 0, y: -15), endPoint: CGPoint(x: 0, y: -1)))
+            var straws = Path()
+            for k in 0..<14 {
+                let x = -14 + hash(seed, k, 3) * 28, y = -13 + hash(seed, k, 4) * 10
+                straws.move(to: CGPoint(x: x - 3, y: y)); straws.addLine(to: CGPoint(x: x + 3, y: y + (hash(seed, k, 5) - 0.5) * 2))
+            }
+            ctx.stroke(straws, with: .color(Color(hex: 0x9C7E2E)), lineWidth: 0.9)
+            var twine = Path()
+            twine.move(to: CGPoint(x: -5, y: -15)); twine.addLine(to: CGPoint(x: -5, y: -1))
+            twine.move(to: CGPoint(x: 6, y: -15)); twine.addLine(to: CGPoint(x: 6, y: -1))
+            ctx.stroke(twine, with: .color(Color(hex: 0x7FA34A)), lineWidth: 1.6)
+        case .kraeuter:
+            ctx.fill(Path(ellipseIn: CGRect(x: -13, y: -8, width: 26, height: 9)), with: .color(Color(hex: 0x9AA65A)))
+            for k in 0..<9 {
+                let x = -11 + hash(seed, k, 6) * 22, y = -6 + hash(seed, k, 7) * 4
+                let c = [Color(hex: 0x6F8F3A), Color(hex: 0x8DAE52), Color(hex: 0xF4F1E0), Color(hex: 0xB79BD8)][k % 4]
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 2.5, y: y - 1.6, width: 5, height: 3.2)), with: .color(c))
+            }
+        case .petersilie:
+            for k in 0..<5 {
+                let a = -Double.pi / 2 + (Double(k) - 2) * 0.32
+                let tip = CGPoint(x: CGFloat(cos(a)) * 15, y: CGFloat(sin(a)) * 15)
+                var stem = Path(); stem.move(to: CGPoint(x: 0, y: 0)); stem.addLine(to: tip)
+                ctx.stroke(stem, with: .color(Color(hex: 0x4E9A36)), lineWidth: 1.4)
+                for j in 0..<3 {
+                    let c = CGPoint(x: tip.x + (CGFloat(j) - 1) * 3, y: tip.y + CGFloat(j % 2) * 2)
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 3.2, y: c.y - 3, width: 6.4, height: 6)), with: .color(Color(hex: 0x2F8F3A)))
+                }
+            }
+        case .knabberrolle:
+            let tube = Path(roundedRect: CGRect(x: -15, y: -12, width: 28, height: 11), cornerRadius: 2)
+            ctx.fill(tube, with: .color(Color(hex: 0xB88A5A)))
+            var spiral = Path()
+            for k in 0..<5 { let x = -13 + CGFloat(k) * 6; spiral.move(to: CGPoint(x: x, y: -12)); spiral.addLine(to: CGPoint(x: x + 4, y: -1)) }
+            ctx.stroke(spiral, with: .color(Color(hex: 0x8E6440)), lineWidth: 0.8)
+            ctx.fill(Path(ellipseIn: CGRect(x: 10, y: -12, width: 6, height: 11)), with: .color(Color(hex: 0x6E4A30)))
+            var hay = Path()
+            for k in 0..<6 { hay.move(to: CGPoint(x: 13, y: -7)); hay.addLine(to: CGPoint(x: 19 + hash(seed, k, 8) * 4, y: -12 + CGFloat(k) * 2)) }
+            ctx.stroke(hay, with: .color(Color(hex: 0xD8B85A)), lineWidth: 1)
+            ctx.fill(Path(ellipseIn: CGRect(x: 16, y: -13, width: 4, height: 4)), with: .color(Color(hex: 0xF4C51C)))
+        case .apfelchips:
+            for k in 0..<4 {
+                let c = CGPoint(x: -9 + CGFloat(k) * 6, y: -4 - CGFloat(k % 2) * 3)
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 4.5, width: 12, height: 9)), with: .color(Color(hex: 0xF3E2B0)))
+                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 4.5, width: 12, height: 9)), with: .color(Color(hex: 0xC94A3C)), lineWidth: 1.4)
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 1.5, y: c.y - 1.2, width: 3, height: 2.4)), with: .color(Color(hex: 0xD9C48A)))
+            }
         }
     }
 
@@ -1164,6 +1226,74 @@ enum GardenRenderer {
             ctx.stroke(weave, with: .color(Color(hex: 0x9C7442)), lineWidth: 1.5)
             ctx.fill(ellipse(-40, -12, 10, 24), with: .color(Color(hex: 0x3B2618)))
             ctx.fill(ellipse(40, -12, 10, 24), with: .color(Color(hex: 0x2F1E13)))
+        case .weidenball:
+            ctx.fill(ellipse(0, 0, 28, 6), with: .color(shadow))
+            ctx.fill(ellipse(0, -12, 24, 24), with: .color(Color(hex: 0xC69B5E)))
+            var weave = Path()
+            for k in 0..<4 {
+                let r = CGFloat(4 + k * 3)
+                weave.addEllipse(in: CGRect(x: -r, y: -12 - 12, width: r * 2, height: 24))
+                weave.addEllipse(in: CGRect(x: -12, y: -12 - r, width: 24, height: r * 2))
+            }
+            ctx.stroke(weave, with: .color(Color(hex: 0x8E6A3A)), lineWidth: 1.4)
+            ctx.fill(ellipse(-4, -17, 7, 4), with: .color(.white.opacity(0.25)))
+        case .snackball:
+            ctx.fill(ellipse(0, 0, 28, 6), with: .color(shadow))
+            ctx.fill(ellipse(0, -12, 24, 24), with: .radialGradient(Gradient(colors: [Color(hex: 0x7EC8E3), Color(hex: 0x2E86AB)]),
+                                                                    center: CGPoint(x: -4, y: -16), startRadius: 1, endRadius: 14))
+            for k in 0..<5 {
+                let a = Double(k) / 5 * 2 * .pi
+                ctx.fill(ellipse(CGFloat(cos(a)) * 6.5, -12 + CGFloat(sin(a)) * 6.5, 4.5, 4.5), with: .color(Color(hex: 0x1D4E63)))
+            }
+            ctx.fill(ellipse(9, -2, 3, 2), with: .color(Color(hex: 0x7FA34A)))
+            ctx.fill(ellipse(13, -1, 3, 2), with: .color(Color(hex: 0x8DAE52)))
+        case .kartonburg:
+            ctx.fill(ellipse(0, 0, 70, 12), with: .color(shadow))
+            ctx.fill(Path(CGRect(x: -30, y: -38, width: 60, height: 38)), with: .color(Color(hex: 0xC8A06A)))
+            ctx.fill(Path(CGRect(x: 10, y: -38, width: 20, height: 38)), with: .color(Color(hex: 0xB08754)))
+            // Zinnen
+            for k in 0..<4 {
+                ctx.fill(Path(CGRect(x: -30 + CGFloat(k) * 16, y: -46, width: 9, height: 9)), with: .color(Color(hex: 0xC8A06A)))
+            }
+            // Tür und Fenster
+            var door = Path()
+            door.move(to: CGPoint(x: -12, y: 0)); door.addLine(to: CGPoint(x: -12, y: -14))
+            door.addArc(center: CGPoint(x: -4, y: -14), radius: 8, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+            door.addLine(to: CGPoint(x: 4, y: 0)); door.closeSubpath()
+            ctx.fill(door, with: .color(Color(hex: 0x3B2618)))
+            ctx.fill(Path(CGRect(x: 16, y: -30, width: 8, height: 8)), with: .color(Color(hex: 0x3B2618)))
+            var tape = Path()
+            tape.move(to: CGPoint(x: -30, y: -30)); tape.addLine(to: CGPoint(x: 30, y: -30))
+            ctx.stroke(tape, with: .color(Color(hex: 0xE3D3A8).opacity(0.8)), lineWidth: 3)
+        case .buddelkiste:
+            ctx.fill(ellipse(0, 0, 72, 12), with: .color(shadow))
+            ctx.fill(Path(CGRect(x: -32, y: -18, width: 64, height: 18)), with: .color(Color(hex: 0x9C7442)))
+            ctx.fill(Path(ellipseIn: CGRect(x: -29, y: -24, width: 58, height: 12)), with: .color(Color(hex: 0x7A5A3A)))
+            for k in 0..<10 {
+                let x = -24 + hash(seed, k, 11) * 48, y = -21 + hash(seed, k, 12) * 6
+                ctx.fill(ellipse(x, y, 4, 2.5), with: .color(k % 2 == 0 ? Color(hex: 0xC9B07A) : Color(hex: 0x5E4430)))
+            }
+            var planks = Path()
+            planks.move(to: CGPoint(x: -32, y: -9)); planks.addLine(to: CGPoint(x: 32, y: -9))
+            ctx.stroke(planks, with: .color(Color(hex: 0x6E4A30)), lineWidth: 1.2)
+            ctx.stroke(Path(CGRect(x: -32, y: -18, width: 64, height: 18)), with: .color(Color(hex: 0x6E4A30)), lineWidth: 1.5)
+        case .holzbruecke:
+            ctx.fill(ellipse(0, 0, 76, 12), with: .color(shadow))
+            var arc = Path()
+            arc.move(to: CGPoint(x: -34, y: 0))
+            arc.addQuadCurve(to: CGPoint(x: 34, y: 0), control: CGPoint(x: 0, y: -44))
+            arc.addLine(to: CGPoint(x: 28, y: 0))
+            arc.addQuadCurve(to: CGPoint(x: -28, y: 0), control: CGPoint(x: 0, y: -32))
+            arc.closeSubpath()
+            ctx.fill(arc, with: .color(Color(hex: 0xA77B4F)))
+            var slats = Path()
+            for k in 0..<9 {
+                let t = CGFloat(k + 1) / 10
+                let x = -34 + 68 * t
+                let yTop = -44 * 2 * t * (1 - t)
+                slats.move(to: CGPoint(x: x, y: yTop)); slats.addLine(to: CGPoint(x: x * 0.85, y: yTop * 0.73 + 0.3))
+            }
+            ctx.stroke(slats, with: .color(Color(hex: 0x6E4A30)), lineWidth: 1.4)
         case .heuraufe:
             ctx.fill(ellipse(0, 0, 50, 9), with: .color(shadow))
             ctx.fill(Path(roundedRect: CGRect(x: -22, y: -40, width: 44, height: 40), cornerRadius: 3), with: .color(Color(hex: 0xB98A5A)))

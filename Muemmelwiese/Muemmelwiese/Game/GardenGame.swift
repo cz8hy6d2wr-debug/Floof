@@ -565,6 +565,11 @@ final class GardenGame {
             if r.clawValue > 70 { moodRate *= 1.3 }
             if r.teethValue > 70 || r.illness != nil { moodRate *= 1.4 }
             if r.teethValue >= 92, r.illness == nil { r.illness = .zahnspitzen; r.illnessFound = false }
+            // Süßes baut sich langsam ab; zu viel davon drückt auf den Bauch.
+            if let sw = r.sweets, sw > 0 {
+                r.sweets = sw - 0.02 * dt > 0 ? sw - 0.02 * dt : nil
+                if sw > 70 { moodRate *= 1.6; r.hunger = max(0, r.hunger - 0.004 * dt) }
+            }
             // Wärme: bei Kälte kühlen sie aus (dichtes Fell hält länger warm), sonst wärmen sie sich wieder auf.
             let cold = coldness * r.look.breed.coldSensitivity * (a.mode == .sleep ? 0.6 : 1)
             if cold > 0 {
@@ -724,11 +729,9 @@ final class GardenGame {
             let chew = r.teethValue > 70 || r.illness == .zahnspitzen ? 0.6 : 1
             r.hunger = min(100, r.hunger + kind.nourishment * bite * chew)
             r.mood = min(100, r.mood + kind.joy * bite)
-            switch kind {
-            case .heu: r.teeth = max(0, r.teethValue - 22 * bite)
-            case .zweige: r.teeth = max(0, r.teethValue - 40 * bite)
-            default: break
-            }
+            if kind.toothWear > 0 { r.teeth = max(0, r.teethValue - kind.toothWear * bite) }
+            // Zu viele süße Apfelchips schlagen auf den Bauch.
+            if kind == .apfelchips { r.sweets = min(100, (r.sweets ?? 0) + 60 * bite) }
             if r.isVisitor {
                 if case .futter(let wanted)? = r.wish, wanted == kind, r.wishFulfilled != true {
                     fulfillWish(&r, &a)
@@ -867,6 +870,15 @@ final class GardenGame {
             a.goal = clampToLawn(CGPoint(x: partner.x + side * 0.07, y: partner.y + .random(in: -0.02...0.02)))
             return
         }
+        let toys = save.decor.filter(\.kind.isToy)
+        if !toys.isEmpty, r.energy > 35, Double.random(in: 0...1) < (r.personality == .verspielt ? 0.35 : 0.18) * (isTwilight ? 1.6 : 1),
+           let d = toys.randomElement() {
+            a.mode = .seekDecor
+            a.decorID = d.id
+            let side: Double = r.x < d.x ? -1 : 1
+            a.goal = clampToLawn(CGPoint(x: d.x + side * 0.065, y: d.y + 0.01))
+            return
+        }
         if roll < 0.2, let d = save.decor.randomElement() {
             a.mode = .seekDecor
             a.decorID = d.id
@@ -919,6 +931,43 @@ final class GardenGame {
             case .feenring:
                 r.mood = min(100, r.mood + 8)
                 binky(&r, &a)
+            case .weidenball:
+                // anstupsen, Ball rollt ein Stück weiter
+                r.mood = min(100, r.mood + 10)
+                r.energy = max(0, r.energy - 3)
+                if let i = save.decor.firstIndex(where: { $0.id == d.id }) {
+                    let moved = clampToLawn(CGPoint(x: save.decor[i].x + Double(a.facing) * .random(in: 0.03...0.08),
+                                                    y: save.decor[i].y + .random(in: -0.02...0.02)))
+                    save.decor[i].x = moved.x; save.decor[i].y = moved.y
+                }
+                binky(&r, &a)
+            case .snackball:
+                r.mood = min(100, r.mood + 8)
+                r.hunger = min(100, r.hunger + 6)
+                r.energy = max(0, r.energy - 2)
+                if let i = save.decor.firstIndex(where: { $0.id == d.id }) {
+                    let moved = clampToLawn(CGPoint(x: save.decor[i].x + Double(a.facing) * .random(in: 0.02...0.05), y: save.decor[i].y))
+                    save.decor[i].x = moved.x; save.decor[i].y = moved.y
+                }
+                a.mode = .groom
+                a.timer = .random(in: 2...3.5)
+            case .kartonburg:
+                r.mood = min(100, r.mood + 7)
+                a.mode = .hide
+                a.timer = .random(in: 3...6)
+                r.x = d.x
+                r.y = d.y
+            case .buddelkiste:
+                r.mood = min(100, r.mood + 12)
+                r.claws = max(0, r.clawValue - 4)   // Buddeln nutzt die Krallen ab
+                r.energy = max(0, r.energy - 4)
+                burst(.clip, at: screen(d.x, d.y), count: 10, color: Color(hex: 0x8A6A44))
+                a.mode = .groom
+                a.timer = .random(in: 3...5)
+            case .holzbruecke:
+                r.mood = min(100, r.mood + 6)
+                a.mode = Bool.random() ? .flop : .binky
+                if a.mode == .binky { binky(&r, &a) } else { a.timer = .random(in: 5...9) }
             default:
                 r.mood = min(100, r.mood + 4)
                 a.mode = Bool.random() ? .flop : .groom
@@ -1559,7 +1608,9 @@ final class GardenGame {
 
     /// Futter, das gerade angezeigt wird: Zweige nur im Winter oder wenn welche da sind.
     var availableFoods: [GardenFoodKind] {
-        GardenFoodKind.allCases.filter { $0 != .zweige || inventory.zweige > 0 || season == .winter }
+        GardenFoodKind.allCases.filter {
+            $0.isSnack ? inventory[$0] > 0 : ($0 != .zweige || inventory.zweige > 0 || season == .winter)
+        }
     }
 
     /// Wie stark es draußen gerade auskühlt (Wärme-Verlust pro Sekunde).
@@ -1685,6 +1736,7 @@ final class GardenGame {
             case .heu: season == .winter ? "Kein Heu – im Shop gibt es Nachschub" : "Kein Heu – mäh den Rasen"
             case .loewenzahn: "Kein Löwenzahn – pflück gelbe Blüten"
             case .zweige: "Keine Apfelzweige – die gibt es im Shop"
+            default: "Kein \(kind.title) mehr – Nachschub gibt es in der Tierhandlung"
             }
             showBanner(text, symbol: kind.symbol)
             return

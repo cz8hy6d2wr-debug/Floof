@@ -68,6 +68,10 @@ extension DecorKind {
         case .tunnel: 5
         case .teich: 7
         case .feenring: 10
+        case .weidenball: 1
+        case .snackball, .kartonburg: 2
+        case .buddelkiste: 3
+        case .holzbruecke: 4
         }
     }
 }

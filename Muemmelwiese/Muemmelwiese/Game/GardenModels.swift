@@ -409,6 +409,7 @@ enum VisitorWish: Codable, Hashable {
         case .futter(.loewenzahn): "Hätte gern Löwenzahn"
         case .futter(.moehre): "Wünscht sich eine Möhre"
         case .futter(.zweige): "Möchte an Apfelzweigen knabbern"
+        case .futter(let kind): "Hätte so gern: \(kind.title)"
         case .deko(let kind): "Sucht auf der Wiese: \(kind.title)"
         case .streicheln: "Will ausgiebig gestreichelt werden"
         case .buersten: "Hat ganz verfilztes Fell – bitte bürsten"
@@ -419,6 +420,7 @@ enum VisitorWish: Codable, Hashable {
     var hint: String {
         switch self {
         case .futter(.zweige): "Apfelzweige gibt es im Shop."
+        case .futter(let kind) where kind.isSnack: "\(kind.title) gibt es in der Tierhandlung im Dorf."
         case .futter(let kind): "Leg \(kind.title) in seine Nähe."
         case .deko(let kind): "Stell \(kind.title) auf (Shop → Gestalten)."
         case .streicheln: "Streichle es mit der Hand, bis die Herzen voll sind."
@@ -444,13 +446,16 @@ enum VisitorWish: Codable, Hashable {
         }
         switch rarity {
         case .gewoehnlich:
-            return [.futter(.loewenzahn), .futter(.heu), .streicheln, .kurzerRasen, .buersten].randomElement()!
+            return [.futter(.loewenzahn), .futter(.heu), .streicheln, .kurzerRasen, .buersten,
+                    .futter(.petersilie), .deko(.weidenball)].randomElement()!
         case .selten:
             return [.futter(.loewenzahn), .futter(.moehre), .streicheln, .kurzerRasen, .buersten,
-                    .deko(.stein), .deko(.busch), .deko(.blumenbeet), .deko(.sonnenblumen), .deko(.pilz)].randomElement()!
+                    .deko(.stein), .deko(.busch), .deko(.blumenbeet), .deko(.sonnenblumen), .deko(.pilz),
+                    .futter(.kraeuter), .futter(.timothyKissen), .deko(.kartonburg), .deko(.snackball)].randomElement()!
         case .superSelten:
             return [.futter(.moehre), .streicheln, .deko(.tunnel), .deko(.laterne), .deko(.baumstamm),
-                    .deko(.gartenzwerg), .deko(.heuraufe)].randomElement()!
+                    .deko(.gartenzwerg), .deko(.heuraufe), .futter(.apfelchips), .futter(.knabberrolle),
+                    .deko(.buddelkiste), .deko(.holzbruecke)].randomElement()!
         case .legendaer:
             return [.deko(.teich), .deko(.feenring), .deko(.tunnel), .futter(.moehre)].randomElement()!
         }
@@ -500,7 +505,11 @@ enum Illness: String, Codable, CaseIterable {
 
 enum DecorKind: String, Codable, CaseIterable, Identifiable {
     case stein, busch, pilz, sonnenblumen, blumenbeet, gartenzwerg, baumstamm, laterne, tunnel, heuraufe, teich, feenring
+    // Spielzeug
+    case weidenball, snackball, kartonburg, buddelkiste, holzbruecke
     var id: String { rawValue }
+
+    var isToy: Bool { [.weidenball, .snackball, .kartonburg, .buddelkiste, .holzbruecke, .tunnel].contains(self) }
 
     var title: String {
         switch self {
@@ -516,6 +525,11 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .heuraufe: "Heuraufe"
         case .teich: "Teich"
         case .feenring: "Feenring"
+        case .weidenball: "Weidenball"
+        case .snackball: "Snackball"
+        case .kartonburg: "Kartonburg"
+        case .buddelkiste: "Buddelkiste"
+        case .holzbruecke: "Holzbrücke"
         }
     }
 
@@ -533,6 +547,11 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .heuraufe: "Füttert hungrige Kaninchen automatisch mit deinem Heu."
         case .teich: "Zum Trinken und Verweilen – sehr gemütlich."
         case .feenring: "Uralter Pilzkreis. Lockt Legenden an."
+        case .weidenball: "Geflochtener Ball – wird angestupst, geworfen und angeknabbert."
+        case .snackball: "Futterball mit Löchern: Wer ihn rollt, bekommt Kräuter heraus."
+        case .kartonburg: "Pappkarton mit Türen und Fenstern – zum Verstecken und Umbauen."
+        case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln!"
+        case .holzbruecke: "Gebogene Brücke zum Drüberhoppeln und Drunterliegen."
         }
     }
 
@@ -550,6 +569,11 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .heuraufe: 90
         case .teich: 140
         case .feenring: 450
+        case .weidenball: 18
+        case .snackball: 28
+        case .kartonburg: 35
+        case .buddelkiste: 50
+        case .holzbruecke: 48
         }
     }
 
@@ -568,6 +592,11 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .heuraufe: 7
         case .teich: 12
         case .feenring: 30
+        case .weidenball: 3
+        case .snackball: 4
+        case .kartonburg: 5
+        case .buddelkiste: 7
+        case .holzbruecke: 6
         }
     }
 
@@ -585,6 +614,11 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .heuraufe: "square.stack.3d.down.forward.fill"
         case .teich: "drop.fill"
         case .feenring: "sparkles"
+        case .weidenball: "circle.grid.cross.fill"
+        case .snackball: "basketball.fill"
+        case .kartonburg: "shippingbox.fill"
+        case .buddelkiste: "square.dashed.inset.filled"
+        case .holzbruecke: "rectangle.split.3x1.fill"
         }
     }
 
@@ -664,6 +698,8 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     var illnessFound: Bool?
     /// Zuletzt gründlich durchgecheckt
     var lastCheckup: Date?
+    /// Wie viele süße Snacks es zuletzt bekommen hat (0…100) – zu viel gibt Bauchweh.
+    var sweets: Double?
     /// Geimpft (RHD und Myxomatose) – Voraussetzung für die Vermittlung
     var vaccinated: Bool?
     /// Wärme 0…100 (draußen bei Kälte sinkt sie)
@@ -712,7 +748,27 @@ struct GardenFlower: Codable, Identifiable, Hashable {
 
 enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
     case heu, loewenzahn, moehre, zweige
+    // Snacks aus der Tierhandlung
+    case timothyKissen, kraeuter, petersilie, knabberrolle, apfelchips
     var id: String { rawValue }
+
+    /// Snacks gibt es nur in der Tierhandlung – sie erscheinen erst, wenn man welche hat.
+    var isSnack: Bool { ![.heu, .loewenzahn, .moehre, .zweige].contains(self) }
+
+    /// Kurze Beschreibung für den Shop
+    var shopDetail: String {
+        switch self {
+        case .heu: "Vorrat für Regentage und Winter."
+        case .loewenzahn: "Wächst auf der Wiese."
+        case .moehre: "Das liebste Leckerli."
+        case .zweige: "Winterfutter – wenn kein frisches Grün wächst."
+        case .timothyKissen: "Gepresstes Timothy-Heu als Kissen – zum Knabbern und Kuscheln. Gut für die Zähne."
+        case .kraeuter: "Getrocknete Wiesenkräuter mit Kamille und Spitzwegerich. Macht schnell zutraulich."
+        case .petersilie: "Frisches Bund Petersilie – reich an Vitamin C."
+        case .knabberrolle: "Pappröhre gefüllt mit Heu und Blüten. Nutzt die Zähne ab und macht Spaß."
+        case .apfelchips: "Getrocknete Apfelringe ohne Zucker. Heiß geliebt – aber nur in Maßen!"
+        }
+    }
 
     var title: String {
         switch self {
@@ -720,6 +776,11 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .loewenzahn: "Löwenzahn"
         case .moehre: "Möhre"
         case .zweige: "Apfelzweige"
+        case .timothyKissen: "Timothy-Heukissen"
+        case .kraeuter: "Wiesenkräuter"
+        case .petersilie: "Petersilie"
+        case .knabberrolle: "Knabberrolle"
+        case .apfelchips: "Apfelchips"
         }
     }
 
@@ -729,6 +790,11 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .loewenzahn: "sun.max.fill"
         case .moehre: "carrot.fill"
         case .zweige: "tree.fill"
+        case .timothyKissen: "rectangle.portrait.fill"
+        case .kraeuter: "leaf.fill"
+        case .petersilie: "laurel.leading"
+        case .knabberrolle: "cylinder.fill"
+        case .apfelchips: "smallcircle.filled.circle.fill"
         }
     }
 
@@ -738,13 +804,40 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .loewenzahn: Color(hex: 0xF0C419)
         case .moehre: Color(hex: 0xE2722B)
         case .zweige: Color(hex: 0x8A5A3A)
+        case .timothyKissen: Color(hex: 0xB59A3E)
+        case .kraeuter: Color(hex: 0x7FA34A)
+        case .petersilie: Color(hex: 0x2F8F3A)
+        case .knabberrolle: Color(hex: 0xA77B4F)
+        case .apfelchips: Color(hex: 0xD9534F)
         }
     }
 
     /// Wie viel eine Portion satt macht, glücklich macht und Vertrauen schenkt.
-    var nourishment: Double { switch self { case .heu: 30; case .loewenzahn: 18; case .moehre: 25; case .zweige: 26 } }
-    var joy: Double { switch self { case .heu: 4; case .loewenzahn: 14; case .moehre: 25; case .zweige: 18 } }
-    var trust: Double { switch self { case .heu: 30; case .loewenzahn: 45; case .moehre: 80; case .zweige: 60 } }
+    var nourishment: Double {
+        switch self {
+        case .heu: 30; case .loewenzahn: 18; case .moehre: 25; case .zweige: 26
+        case .timothyKissen: 34; case .kraeuter: 12; case .petersilie: 16; case .knabberrolle: 20; case .apfelchips: 6
+        }
+    }
+    var joy: Double {
+        switch self {
+        case .heu: 4; case .loewenzahn: 14; case .moehre: 25; case .zweige: 18
+        case .timothyKissen: 22; case .kraeuter: 20; case .petersilie: 18; case .knabberrolle: 26; case .apfelchips: 34
+        }
+    }
+    var trust: Double {
+        switch self {
+        case .heu: 30; case .loewenzahn: 45; case .moehre: 80; case .zweige: 60
+        case .timothyKissen: 60; case .kraeuter: 85; case .petersilie: 55; case .knabberrolle: 65; case .apfelchips: 100
+        }
+    }
+    /// Wie stark eine ganze Portion die Zähne abnutzt.
+    var toothWear: Double {
+        switch self {
+        case .heu: 22; case .zweige: 40; case .timothyKissen: 34; case .knabberrolle: 36
+        default: 0
+        }
+    }
 
     /// Kauf im Shop: Menge pro Kauf und Preis in Sternen.
     var shopBundle: (amount: Int, price: Int)? {
@@ -753,6 +846,11 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .zweige: (3, 10)
         case .moehre: (2, 15)
         case .loewenzahn: nil
+        case .timothyKissen: (2, 18)
+        case .kraeuter: (3, 14)
+        case .petersilie: (3, 12)
+        case .knabberrolle: (2, 16)
+        case .apfelchips: (4, 20)
         }
     }
 }
@@ -779,6 +877,8 @@ struct GardenInventory: Codable, Hashable {
     var moehre = 1
     var sterne = 30
     var zweige = 0
+    /// Snacks aus der Tierhandlung (rawValue → Anzahl)
+    var snacks: [String: Int] = [:]
 
     init(heu: Int = 10, loewenzahn: Int = 2, moehre: Int = 1, sterne: Int = 30, zweige: Int = 0) {
         self.heu = heu; self.loewenzahn = loewenzahn; self.moehre = moehre; self.sterne = sterne; self.zweige = zweige
@@ -792,6 +892,7 @@ struct GardenInventory: Codable, Hashable {
         moehre = try c.decodeIfPresent(Int.self, forKey: .moehre) ?? 1
         sterne = try c.decodeIfPresent(Int.self, forKey: .sterne) ?? 30
         zweige = try c.decodeIfPresent(Int.self, forKey: .zweige) ?? 0
+        snacks = try c.decodeIfPresent([String: Int].self, forKey: .snacks) ?? [:]
     }
 
     subscript(kind: GardenFoodKind) -> Int {
@@ -801,6 +902,7 @@ struct GardenInventory: Codable, Hashable {
             case .loewenzahn: loewenzahn
             case .moehre: moehre
             case .zweige: zweige
+            default: snacks[kind.rawValue] ?? 0
             }
         }
         set {
@@ -809,6 +911,7 @@ struct GardenInventory: Codable, Hashable {
             case .loewenzahn: loewenzahn = newValue
             case .moehre: moehre = newValue
             case .zweige: zweige = newValue
+            default: snacks[kind.rawValue] = max(0, newValue)
             }
         }
     }

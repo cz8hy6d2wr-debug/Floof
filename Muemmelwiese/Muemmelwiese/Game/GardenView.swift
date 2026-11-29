@@ -300,7 +300,7 @@ struct GardenView: View {
 
             Spacer(minLength: 0)
             HStack(spacing: 11) {
-                ForEach(game.availableFoods) { kind in
+                ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
                     HStack(spacing: 3) {
                         Image(systemName: kind.symbol).foregroundStyle(kind.tint)
                         Text("\(game.inventory[kind])").monospacedDigit().contentTransition(.numericText())
@@ -340,6 +340,7 @@ struct GardenView: View {
     }
 
     private var foodPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 8) {
             ForEach(game.availableFoods) { kind in
                 Button { game.foodChoice = kind } label: {
@@ -352,6 +353,9 @@ struct GardenView: View {
                              in: .capsule)
             }
         }
+        .padding(.horizontal, 2)
+        }
+        .scrollClipDisabled()
     }
 
     /// Gestalten: gekaufte Deko auswählen und auf die Wiese tippen, Aufgestelltes verschieben oder einpacken.
@@ -796,6 +800,23 @@ private struct StatBar: View {
 
 // MARK: - Shop
 
+/// Kleines Bild eines Snacks für den Shop.
+struct SnackPortrait: View {
+    let kind: GardenFoodKind
+    var size: CGFloat = 52
+
+    var body: some View {
+        Canvas { ctx, sz in
+            let s = sz.width / 52
+            ctx.translateBy(x: sz.width / 2, y: sz.height * 0.66)
+            ctx.scaleBy(x: s * 1.2, y: s * 1.2)
+            GardenRenderer.foodShape(&ctx, kind: kind, seed: 7)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Kleines Bild einer Deko für Shop und Leiste.
 struct DecorPortrait: View {
     let kind: DecorKind
@@ -881,7 +902,7 @@ struct GardenShop: View {
 
                 if mode != .baumarkt {
                 Section {
-                    ForEach(GardenFoodKind.allCases.filter { $0.shopBundle != nil }) { kind in
+                    ForEach(GardenFoodKind.allCases.filter { $0.shopBundle != nil && !$0.isSnack }) { kind in
                         let bundle = kind.shopBundle!
                         HStack(spacing: 12) {
                             Image(systemName: kind.symbol)
@@ -890,8 +911,7 @@ struct GardenShop: View {
                                 .background(kind.tint.opacity(0.14), in: .rect(cornerRadius: 14))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(bundle.amount)× \(kind.title)").font(.headline)
-                                Text(kind == .zweige ? "Winterfutter – wenn kein frisches Grün wächst."
-                                     : (kind == .heu ? "Vorrat für Regentage und Winter." : "Das liebste Leckerli."))
+                                Text(kind.shopDetail)
                                     .font(.caption).foregroundStyle(.secondary)
                                 Text("Vorrat: \(game.inventory[kind])").font(.caption2.weight(.semibold)).foregroundStyle(MTheme.leaf)
                             }
@@ -906,6 +926,30 @@ struct GardenShop: View {
                     Text("Futter")
                 } footer: {
                     Text(game.season == .winter ? "Im Winter wächst kaum Gras – Heu und Zweige halten deine Kaninchen satt." : "")
+                }
+
+                Section {
+                    ForEach(GardenFoodKind.allCases.filter(\.isSnack)) { kind in
+                        let bundle = kind.shopBundle!
+                        HStack(spacing: 12) {
+                            SnackPortrait(kind: kind, size: 52)
+                                .background(kind.tint.opacity(0.14), in: .rect(cornerRadius: 14))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(bundle.amount)× \(kind.title)").font(.headline)
+                                Text(kind.shopDetail).font(.caption).foregroundStyle(.secondary)
+                                Text("Vorrat: \(game.inventory[kind])").font(.caption2.weight(.semibold)).foregroundStyle(MTheme.leaf)
+                            }
+                            Spacer()
+                            Button("\(bundle.price) ★") { game.buyFood(kind) }
+                                .buttonStyle(.glassProminent)
+                                .tint(MTheme.star)
+                                .disabled(stars < bundle.price)
+                        }
+                    }
+                } header: {
+                    Text("Snacks")
+                } footer: {
+                    Text("Snacks findest du danach beim Füttern und im Pflegeraum als Leckerli. Fundtiere werden mit Kräutern und Apfelchips besonders schnell zutraulich.")
                 }
 
                 }
@@ -987,8 +1031,9 @@ struct GardenShop: View {
                 }
 
                 if mode != .baumarkt {
-                Section("Deko") {
-                    ForEach(DecorKind.allCases) { kind in
+                ForEach([true, false], id: \.self) { toys in
+                Section {
+                    ForEach(DecorKind.allCases.filter { $0.isToy == toys }) { kind in
                         let owned = game.save.owned(kind)
                         HStack(spacing: 12) {
                             DecorPortrait(kind: kind, size: 52)
@@ -1014,6 +1059,11 @@ struct GardenShop: View {
                             }
                         }
                     }
+                } header: {
+                    Text(toys ? "Spielzeug" : "Deko")
+                } footer: {
+                    if toys { Text("Verspielte Kaninchen toben besonders gern mit Spielzeug – vor allem morgens und abends. Das macht glücklich.") }
+                }
                 }
                 }
             }
