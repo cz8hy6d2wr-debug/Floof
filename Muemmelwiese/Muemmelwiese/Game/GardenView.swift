@@ -534,7 +534,7 @@ private struct RabbitCard: View {
             // Wichtigstes Bedürfnis oder Status
             Group {
                 if let need = game.needs(of: rabbit).first {
-                    Label { Text(need.title).bold() + Text(" – \(need.how)") } icon: { Image(systemName: need.symbol) }
+                    Label { Text("\(Text(need.title).bold()) – \(need.how)") } icon: { Image(systemName: need.symbol) }
                         .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
                 } else {
                     Label(rabbit.isReady ? "Vermittlungsbereit – zeig es auf Hoppelgram!" : "Alles bestens 💚",

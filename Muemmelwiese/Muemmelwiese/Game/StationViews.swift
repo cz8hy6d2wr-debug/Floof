@@ -632,7 +632,7 @@ struct CarePlanSheet: View {
                                 if expanded == r.id {
                                     VStack(alignment: .leading, spacing: 6) {
                                         ForEach(needs) { n in
-                                            Label { Text("\(n.title): ").bold() + Text(n.how) } icon: { Image(systemName: n.symbol) }
+                                            Label { Text("\(Text("\(n.title):").bold()) \(n.how)") } icon: { Image(systemName: n.symbol) }
                                                 .font(.caption)
                                         }
                                     }

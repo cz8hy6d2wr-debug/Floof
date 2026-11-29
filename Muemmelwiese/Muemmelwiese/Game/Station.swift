@@ -444,7 +444,7 @@ extension GardenGame {
     }
 
     /// Wie viele Kaninchen gerade dringend etwas brauchen.
-    var urgentCount: Int { save.rabbits.filter { r in needs(of: r).contains(\.urgent) }.count }
+    var urgentCount: Int { save.rabbits.filter { r in needs(of: r).contains(where: \.urgent) }.count }
 
     // MARK: - Pflegestation: Krallen, Zähne, Ohren & Augen
 
