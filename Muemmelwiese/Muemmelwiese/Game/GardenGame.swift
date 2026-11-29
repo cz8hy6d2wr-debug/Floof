@@ -1081,6 +1081,8 @@ final class GardenGame {
         a.spinDirection = Bool.random() ? 1 : -1
         let p = screen(r.x, r.y)
         burst(.sparkle, at: CGPoint(x: p.x, y: p.y - 30 * scale(atY: r.y)), count: 4, color: Color(hex: 0xFFF2B0))
+        // Freudensprung des ausgewählten Kaninchens spürt man leicht in der Hand.
+        if r.id == selectedID { soft.impactOccurred(intensity: 0.5) }
     }
 
     private func startle(_ r: inout GardenRabbit, _ a: inout RabbitActor, from p: CGPoint) {
@@ -1700,7 +1702,7 @@ final class GardenGame {
         var c = 0.0
         if isFreezing { c += 0.025 }
         if snowAmount > 0.3 { c += 0.01 }
-        if rainAmount > 0.5 { c += 0.012 }
+        if rainAmount > 0.5, (temperature ?? 10) < 14 { c += 0.012 }   // warmer Sommerregen macht nichts
         if season == .winter && isNight { c += 0.01 }
         if let t = temperature, t < 5 { c += (5 - t) * 0.002 }
         return c
@@ -1964,6 +1966,11 @@ final class GardenGame {
             r.hunger = min(100, r.hunger)
             r.mood = max(min(r.mood, 40), r.mood - t * 0.012)
             r.energy = t > 1800 ? max(r.energy, 85) : r.energy
+            // Wärme: im Innengehege ganz warm, draußen kühlen sie bei Kälte aus – aber nie bis zur Erkältung.
+            if r.isIndoors { r.warmth = 100 }
+            else if coldness > 0 { r.warmth = max(min(r.warmthValue, 35), r.warmthValue - t * coldness * r.look.breed.coldSensitivity) }
+            else { r.warmth = min(100, r.warmthValue + t * 0.03) }
+            if let sw = r.sweets { r.sweets = sw - t * 0.02 > 0 ? sw - t * 0.02 : nil }
             save.rabbits[i] = r
             actors[r.id] = RabbitActor()
         }
