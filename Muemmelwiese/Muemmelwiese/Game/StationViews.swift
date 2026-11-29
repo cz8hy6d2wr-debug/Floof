@@ -213,6 +213,14 @@ struct AdoptionSheet: View {
                                 }
                             }
                             Text(adopter.story).font(.subheadline)
+                            let matches = game.stationResidents.filter { r in
+                                blockReason(r, for: adopter) == nil && adopter.wishes.contains { $0.fits(r) }
+                            }
+                            Label(matches.isEmpty ? "Gerade kein passender Schützling bereit – siehe Pflegeplan"
+                                                  : "Passt: " + matches.map(\.name).formatted(.list(type: .and)),
+                                  systemImage: matches.isEmpty ? "hourglass" : "checkmark.circle.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(matches.isEmpty ? Color(hex: 0xC06A1E) : MTheme.leaf)
                             HStack(spacing: 6) {
                                 Text(adopter.count == 2 ? "Sucht zwei Kaninchen:" : "Sucht ein Kaninchen:")
                                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -257,34 +265,47 @@ struct AdoptionSheet: View {
         }
     }
 
+    /// Warum dieses Kaninchen gerade nicht ausgewählt werden kann (nil = auswählbar).
+    private func blockReason(_ r: GardenRabbit, for adopter: Adopter) -> String? {
+        if !r.isReady { return game.readinessHint(r) ?? "Noch nicht vermittlungsbereit" }
+        if let pid = r.partner, let partner = game.save.rabbits.first(where: { $0.id == pid }) {
+            if adopter.count == 1 { return "💞 Nur zusammen mit \(partner.name) – hier wird aber nur ein Kaninchen gesucht" }
+            if !partner.isReady { return "💞 Partner \(partner.name) ist noch nicht bereit" }
+        }
+        return nil
+    }
+
     private func chooser(for adopter: Adopter) -> some View {
-        NavigationStack {
+        let picked = game.stationResidents.filter { chosen.contains($0.id) }
+        let missing = adopter.wishes.filter { w in !picked.contains { w.fits($0) } }
+        let fits = adopter.fits(picked)
+        return NavigationStack {
             List {
                 Section {
                     ForEach(game.stationResidents) { r in
                         let fitting = adopter.wishes.contains { $0.fits(r) }
-                        let partnerID = r.partner
-                        let blocked = partnerID != nil && adopter.count == 1
+                        let reason = blockReason(r, for: adopter)
                         Button {
                             // Partner immer gemeinsam aus- und abwählen
-                            let group = Set(partnerID.map { [r.id, $0] } ?? [r.id])
+                            let group = Set(r.partner.map { [r.id, $0] } ?? [r.id])
                             if chosen.contains(r.id) { chosen.subtract(group) }
                             else if chosen.count + group.count <= adopter.count { chosen.formUnion(group) }
+                            else if adopter.count == 1 { chosen = group }
                         } label: {
                             HStack(spacing: 12) {
-                                RabbitPortrait(look: r.look, size: 46)
+                                RabbitPortrait(look: r.look, size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(r.name).font(.headline)
-                                        if fitting { Image(systemName: "sparkles").foregroundStyle(MTheme.star) }
-                                    }
-                                    Text("\(r.look.description) · \(r.personality.title)").font(.caption).foregroundStyle(.secondary)
-                                    Text(r.isReady ? "Vermittlungsbereit" : (game.readinessHint(r) ?? ""))
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(r.isReady ? MTheme.leaf : .secondary)
-                                    if let partner = game.partnerName(of: r) {
-                                        Text(blocked ? "💞 Nur zusammen mit \(partner)" : "💞 Partner: \(partner)")
-                                            .font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F))
+                                    Text(r.name).font(.headline)
+                                    Text("\(r.look.description) · \(r.personality.title)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    if let reason {
+                                        Label(reason, systemImage: "exclamationmark.circle.fill")
+                                            .font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xC06A1E))
+                                    } else if fitting {
+                                        Label("Passt zu den Wünschen", systemImage: "sparkles")
+                                            .font(.caption2.weight(.semibold)).foregroundStyle(MTheme.leaf)
+                                    } else {
+                                        Label("Bereit, passt aber nicht zu den Wünschen", systemImage: "minus.circle")
+                                            .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                                     }
                                 }
                                 Spacer()
@@ -293,30 +314,50 @@ struct AdoptionSheet: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .disabled(!r.isReady || blocked)
-                        .opacity(r.isReady && !blocked ? 1 : 0.5)
+                        .disabled(reason != nil)
+                        .opacity(reason == nil ? 1 : 0.55)
                     }
                 } header: {
                     Text("\(adopter.name) wünscht sich: " + adopter.wishes.map(\.text).joined(separator: ", "))
                 } footer: {
-                    Text(adopter.count == 2 ? "Wähle zwei Schützlinge. Jeder Wunsch muss von mindestens einem erfüllt werden. Ein unzertrennliches Paar bringt 40 % Bonus."
-                                            : "Wähle einen Schützling, der alle Wünsche erfüllt. Partner werden nicht getrennt.")
+                    Text(adopter.count == 2 ? "Zwei Schützlinge: Jeder Wunsch muss von mindestens einem erfüllt werden. Ein unzertrennliches Paar bringt 40 % Bonus."
+                                            : "Ein Schützling, der alle Wünsche erfüllt. Partner werden nicht getrennt.")
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                // Was fehlt noch? – immer sichtbar über dem Knopf
+                VStack(spacing: 8) {
+                    if fits {
+                        Label("Passt! \(picked.map(\.name).formatted(.list(type: .and))) \(picked.count > 1 ? "ziehen" : "zieht") zu \(adopter.name).",
+                              systemImage: "heart.fill")
+                            .foregroundStyle(MTheme.leaf)
+                    } else if picked.count < adopter.count {
+                        Label(adopter.count - picked.count == 2 ? "Wähle zwei Kaninchen aus." : "Wähle noch ein Kaninchen aus.",
+                              systemImage: "hand.point.up.left.fill")
+                            .foregroundStyle(.secondary)
+                    } else if !missing.isEmpty {
+                        Label("Fehlt noch: " + missing.map(\.text).joined(separator: ", "), systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Color(hex: 0xC06A1E))
+                    }
+                    Button {
+                        if game.adopt(adopter.id, rabbits: Array(chosen)) {
+                            choosingFor = nil
+                            dismiss()
+                        }
+                    } label: {
+                        Label("Vermitteln", systemImage: "house.and.flag.fill").frame(maxWidth: .infinity).padding(.vertical, 4)
+                    }
+                    .buttonStyle(.borderedProminent).tint(MTheme.carrot)
+                    .disabled(!fits)
+                }
+                .font(.footnote.weight(.semibold))
+                .padding(14)
+                .background(.bar)
             }
             .navigationTitle("Auswählen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { choosingFor = nil } }
-                ToolbarItem(placement: .confirmationAction) {
-                    let picked = game.residents.filter { chosen.contains($0.id) }
-                    Button("Vermitteln") {
-                        if game.adopt(adopter.id, rabbits: Array(chosen)) {
-                            choosingFor = nil
-                            dismiss()
-                        }
-                    }
-                    .disabled(!adopter.fits(picked))
-                }
             }
         }
         .presentationDetents([.large])
