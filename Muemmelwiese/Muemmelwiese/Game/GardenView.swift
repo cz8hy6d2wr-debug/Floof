@@ -352,24 +352,30 @@ struct GardenView: View {
             HStack(spacing: 11) {
                 ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
                     HStack(spacing: 3) {
-                        Image(systemName: kind.symbol).foregroundStyle(kind.tint)
+                        Image(systemName: kind.symbol).foregroundStyle(kind.tint).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
                         Text("\(game.inventory[kind])").monospacedDigit().contentTransition(.numericText())
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(game.inventory[kind]) \(kind.title)")
                 }
                 HStack(spacing: 3) {
-                    Image(systemName: "star.fill").foregroundStyle(MTheme.star)
+                    Image(systemName: "star.fill").foregroundStyle(Color(hex: 0xE3A000)).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
                     Text("\(game.inventory.sterne)").monospacedDigit().contentTransition(.numericText())
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(game.inventory.sterne) Sterne")
             }
-            .font(.subheadline.weight(.bold))
+            .font(.subheadline.weight(.heavy))
+            .foregroundStyle(Color(hex: 0x2A2118))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, 14).frame(height: 44)
-            .glassEffect(.regular, in: .capsule)
+            // Heller, fester Grund: Zahlen und Symbole sind auch nachts und vor buntem Himmel gut lesbar.
+            .background {
+                Capsule().fill(Color(hex: 0xFBF6EC).opacity(0.95))
+                    .shadow(color: .black.opacity(0.22), radius: 6, y: 2)
+            }
+            .overlay { Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1) }
             .animation(.snappy, value: game.inventory)
             Spacer(minLength: 0)
 
