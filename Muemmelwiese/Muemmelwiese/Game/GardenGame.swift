@@ -301,6 +301,7 @@ final class GardenGame {
     var cozy: Int {
         save.decor.reduce(save.home.cozy) { $0 + $1.kind.cozy }
             + StationUpgrade.allCases.reduce(0) { $0 + stage($1) * $1.cozyPerStage }
+            + indoorCozy
     }
     var visitor: GardenRabbit? { save.rabbits.first { $0.isVisitor } }
 
@@ -552,14 +553,15 @@ final class GardenGame {
 
         // Im Innengehege: warm, ruhig, Heu aus der Raufe – nicht auf der Wiese unterwegs.
         if r.isIndoors {
-            r.warmth = min(100, r.warmthValue + 0.6 * dt)
-            r.mood = min(100, r.mood + 0.015 * dt)
-            r.energy = min(100, r.energy + 0.2 * dt)
-            r.hunger = max(0, r.hunger - 0.015 * dt)
-            if r.hunger < 55, inventory.heu > 0, Double.random(in: 0...1) < dt * 0.2 {
+            r.warmth = min(100, r.warmthValue + indoorWarmRate * dt)
+            r.mood = min(100, r.mood + (0.015 + (hasIndoor(.wassernapf) ? 0.008 : 0) + (hasIndoor(.lichterkette) ? 0.006 : 0)) * dt)
+            r.energy = min(100, r.energy + (hasIndoor(.strohbett) ? 0.4 : 0.2) * dt)
+            r.hunger = max(0, r.hunger - (hasIndoor(.wassernapf) ? 0.01 : 0.015) * dt)
+            // Mit Heuraufe fressen sie drinnen aus dem Vorrat; ohne gehen sie hungrig früher hinaus.
+            if hasIndoor(.heuraufe), r.hunger < 55, inventory.heu > 0, Double.random(in: 0...1) < dt * 0.2 {
                 inventory.heu -= 1
                 r.hunger = min(100, r.hunger + 30)
-                r.teeth = max(0, r.teethValue - 10)
+                r.teeth = max(0, r.teethValue - 12)
             }
             r.coat = max(0, r.coatValue - 0.002 * r.look.breed.coatCare * dt)
             r.claws = min(100, r.clawValue + 0.0006 * dt)
@@ -567,7 +569,8 @@ final class GardenGame {
             // Wieder warm → zurück auf die Wiese, wenn es draußen mild ist
             // oder wenn draußen jemand friert und Platz unter der Lampe braucht.
             let someoneWaiting = indoorFree <= 0 && save.rabbits.contains { !$0.isVisitor && !$0.isIndoors && $0.warmthValue < 45 }
-            if r.warmthValue >= 99, coldness == 0 || someoneWaiting {
+            let hungry = !hasIndoor(.heuraufe) && r.hunger < 35 && r.warmthValue >= 70
+            if (r.warmthValue >= 99 && (coldness == 0 || someoneWaiting)) || hungry {
                 r.indoors = nil
                 r.x = Self.hutch.x + .random(in: 0.02...0.1)
                 r.y = Self.hutch.y + .random(in: 0.1...0.16)
@@ -608,6 +611,14 @@ final class GardenGame {
                 if r.warmthValue < 15, r.illness == nil, Double.random(in: 0...1) < dt / 1800 {
                     r.illness = .schnupfen
                     r.illnessFound = stage(.quarantaene) > 0
+                }
+                // Sichtbar frieren: kleine Atemwölkchen
+                if r.warmthValue < 45, a.mode != .hide, Double.random(in: 0...1) < dt * 0.7 {
+                    let sp = screen(r.x, r.y)
+                    let sc = scale(atY: r.y) * r.look.breed.bodyScale
+                    particles.append(GardenParticle(kind: .fluff, p: CGPoint(x: sp.x + 30 * sc * a.facing, y: sp.y - 26 * sc),
+                                                    v: CGVector(dx: 10 * a.facing, dy: -16), life: 1.1, maxLife: 1.1,
+                                                    spin: 0, color: .white.opacity(0.75)))
                 }
                 // Kalt? Dann hoppelt es von selbst zum Innengehege.
                 if r.warmthValue < 45, indoorFree > 0, !a.headingInside, a.mode != .startled {

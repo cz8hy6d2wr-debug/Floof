@@ -751,6 +751,7 @@ extension GardenGame {
         skipFinishedGuideSteps()
         eventTick()
         refreshUrgentCount()
+        harvestHerbPots()
         updateBonds(elapsed: elapsed)
         // Heuboden: jeden Tag frisches Heu
         if stage(.heuboden) > 0, save.hayLoftDay != Self.dayKey(), !isDemo {

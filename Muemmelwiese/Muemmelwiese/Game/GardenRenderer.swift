@@ -708,6 +708,20 @@ enum GardenRenderer {
                                                center: CGPoint(x: w.midX, y: w.midY), startRadius: 0, endRadius: 12 * s))
                 ctx.fill(Path(roundedRect: w, cornerRadius: 2 * s), with: .color(Color(hex: 0xFFB566)))
             }
+            // Wer sich drinnen aufwärmt, schaut aus dem Fenster
+            for (i, r) in game.indoorRabbits.prefix(lamps * 2).enumerated() {
+                let w = CGRect(x: b.minX + 8 * s + CGFloat(i / 2) * 18 * s, y: b.minY + 7 * s, width: 11 * s, height: 10 * s)
+                let hx = w.minX + (i % 2 == 0 ? 3.2 : 7.8) * s, hy = w.maxY - 2.4 * s
+                let fur = r.look.fur.main
+                var ears = Path()
+                ears.addEllipse(in: CGRect(x: hx - 1.6 * s, y: hy - 6.4 * s, width: 1.3 * s, height: 4 * s))
+                ears.addEllipse(in: CGRect(x: hx + 0.3 * s, y: hy - 6.4 * s, width: 1.3 * s, height: 4 * s))
+                var c2 = ctx
+                c2.clip(to: Path(roundedRect: w, cornerRadius: 2 * s))
+                c2.fill(ears, with: .color(fur))
+                c2.fill(Path(ellipseIn: CGRect(x: hx - 2.2 * s, y: hy - 3.4 * s, width: 4.4 * s, height: 4 * s)), with: .color(fur))
+                c2.fill(Path(ellipseIn: CGRect(x: hx - 2.6 * s, y: hy, width: 5.2 * s, height: 3 * s)), with: .color(fur))
+            }
         }
 
         // Wintergarten: Glasanbau rechts am Haus
@@ -1610,6 +1624,11 @@ enum GardenRenderer {
             pose.headDown = max(pose.headDown, 0.2)
         }
         if !r.isVisitor, r.mood < 30 || r.hunger < 25 { pose.earsBack = max(pose.earsBack, 0.45) }
+        // Frieren: Ohren angelegt, zusammengekauert und zitternd
+        if !r.isVisitor, r.warmthValue < 40, !a.isHopping, a.mode != .sleep {
+            pose.earsBack = max(pose.earsBack, 0.6)
+            pose.stretch *= 0.95 + 0.02 * CGFloat(sin(clock * 70))
+        }
         if a.blinkAt - clock < 0.13 { pose.eyesClosed = true }
         if a.twitchAt - clock < 0.3 { pose.earTwitch = CGFloat(sin((a.twitchAt - clock) * 40)) * 0.18 }
         if a.mode != .sleep && !a.isHopping && Int(clock * 0.7 + Double(r.x * 10)) % 3 == 0 {

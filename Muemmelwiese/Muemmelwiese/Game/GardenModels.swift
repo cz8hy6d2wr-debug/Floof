@@ -1073,6 +1073,9 @@ struct GardenSave: Codable {
     var eventGreeted: String?
     var advent: [Int]?
     var adventYear: Int?
+    /// Ausstattung im Innengehege, Ernte-Tag der Kräutertöpfe
+    var indoorItems: [String]?
+    var herbPotDay: String?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }
