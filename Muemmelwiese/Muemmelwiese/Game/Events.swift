@@ -126,9 +126,9 @@ struct AdventGift {
 
     static func forDay(_ day: Int) -> AdventGift {
         switch day {
-        case 24: AdventGift(food: .moehre, amount: 5, stars: 100, text: "Frohe Weihnachten! 100 ★ und 5 Möhren")
-        case 6: AdventGift(food: .apfelchips, amount: 4, stars: 20, text: "Nikolaus! 4 Apfelchips und 20 ★")
-        case 12, 18: AdventGift(food: nil, amount: 0, stars: 40, text: "40 ★")
+        case 24: return AdventGift(food: .moehre, amount: 5, stars: 100, text: "Frohe Weihnachten! 100 ★ und 5 Möhren")
+        case 6: return AdventGift(food: .apfelchips, amount: 4, stars: 20, text: "Nikolaus! 4 Apfelchips und 20 ★")
+        case 12, 18: return AdventGift(food: nil, amount: 0, stars: 40, text: "40 ★")
         default:
             let foods: [GardenFoodKind] = [.heu, .zweige, .kraeuter, .petersilie, .timothyKissen, .dill, .kamille, .knabberrolle, .basilikum, .melisse]
             let f = foods[day % foods.count]
