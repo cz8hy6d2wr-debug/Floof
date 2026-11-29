@@ -443,7 +443,7 @@ extension GardenGame {
         else if r.mood < 60 && !r.isVisitor { add("Laune heben", "face.smiling", urgent: false, "Streicheln, Leckerli, Gesellschaft.") }
         if r.energy < 22 { add("Müde", "moon.zzz.fill", urgent: false, "Es legt sich gleich am Zuhause schlafen.") }
         if !r.isVisitor && !r.isIndoors {
-            let how = stage(.innengehege) > 0 ? "Es geht von selbst ins Innengehege, sobald unter einer Lampe Platz ist."
+            let how = stage(.innengehege) > 0 ? "Es geht von selbst ins Innengehege und wärmt sich unter den Lampen auf."
                                               : "Ein Innengehege mit Wärmelampen im Baumarkt bauen."
             if r.warmthValue < 30 { add("Friert", "thermometer.snowflake", urgent: true, how) }
             else if r.warmthValue < 55 { add("Kühlt aus", "thermometer.low", urgent: false, how) }

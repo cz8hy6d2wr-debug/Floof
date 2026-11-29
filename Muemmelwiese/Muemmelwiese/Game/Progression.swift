@@ -537,7 +537,7 @@ enum StationUpgrade: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .gehege: "+2 Plätze für Schützlinge"
         case .eigenesGehege: "+1 Platz für eigene Kaninchen"
-        case .innengehege: "\(stage) Wärmelampe\(stage == 1 ? "" : "n") – \(stage * 2) warme Plätze"
+        case .innengehege: stage == 1 ? "1 Wärmelampe – alle frierenden Kaninchen dürfen hinein" : "\(stage) Wärmelampen – wärmt \((stage - 1) * 30) % schneller"
         case .heuboden: "Jeden Tag \(stage * 8) Heu gratis"
         case .quarantaene: "Krankheiten von Neuankömmlingen sofort erkannt, Tierarzt 30 % günstiger"
         case .pflegeraum: ["Gummimatte: halb so viel Stress im Pflegeraum", "Profi-Krallenschere: schneidet mehr auf einmal",

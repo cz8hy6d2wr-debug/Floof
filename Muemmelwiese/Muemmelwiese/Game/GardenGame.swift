@@ -567,10 +567,9 @@ final class GardenGame {
             r.claws = min(100, r.clawValue + 0.0006 * dt)
             r.teeth = min(100, r.teethValue + 0.0005 * dt)
             // Wieder warm → zurück auf die Wiese, wenn es draußen mild ist
-            // oder wenn draußen jemand friert und Platz unter der Lampe braucht.
-            let someoneWaiting = indoorFree <= 0 && save.rabbits.contains { !$0.isVisitor && !$0.isIndoors && $0.warmthValue < 45 }
             let hungry = !hasIndoor(.heuraufe) && r.hunger < 35 && r.warmthValue >= 70
-            if (r.warmthValue >= 99 && (coldness == 0 || someoneWaiting)) || hungry {
+            // Ganz warm → wieder raus auf die Wiese (bei Kälte kommen sie später von selbst zurück).
+            if r.warmthValue >= 99 || hungry {
                 r.indoors = nil
                 r.x = Self.hutch.x + .random(in: 0.02...0.1)
                 r.y = Self.hutch.y + .random(in: 0.1...0.16)
@@ -1722,14 +1721,22 @@ final class GardenGame {
         if snowAmount > 0.3 { c += 0.01 }
         if rainAmount > 0.5, (temperature ?? 10) < 14 { c += 0.012 }   // warmer Sommerregen macht nichts
         if season == .winter && isNight { c += 0.01 }
-        if let t = temperature, t < 5 { c += (5 - t) * 0.002 }
+        if let t = temperature {
+            // Schon unter 10 °C wird es ungemütlich – je kälter, desto schneller kühlen sie aus.
+            if t < 10 { c += (10 - t) * 0.0015 }
+        } else if season == .winter {
+            c += 0.008                       // ohne echtes Wetter: im Winter immer etwas kalt
+        } else if season == .herbst && isNight {
+            c += 0.005
+        }
         return c
     }
 
     /// Plätze unter den Wärmelampen
     var indoorCapacity: Int { stage(.innengehege) * 2 }
     var indoorRabbits: [GardenRabbit] { save.rabbits.filter(\.isIndoors) }
-    var indoorFree: Int { indoorCapacity - indoorRabbits.count }
+    /// Kein Platzlimit: Sobald das Innengehege steht, passen alle hinein.
+    var indoorFree: Int { stage(.innengehege) > 0 ? 999 : 0 }
 
     /// Seltenheit nach Stationslevel begrenzen (Glücksklee erlaubt eine Stufe mehr).
     func gatedRarity(_ r: Rarity, lucky: Bool) -> Rarity {

@@ -89,7 +89,8 @@ extension GardenGame {
 
     /// Wie schnell es unter den Lampen warm wird (pro Sekunde).
     var indoorWarmRate: Double {
-        0.6 * (hasIndoor(.waermeplatte) ? 1.5 : 1) * (hasIndoor(.kuschelhoehle) ? 1.25 : 1)
+        0.6 * (1 + 0.3 * Double(max(stage(.innengehege) - 1, 0)))
+            * (hasIndoor(.waermeplatte) ? 1.5 : 1) * (hasIndoor(.kuschelhoehle) ? 1.25 : 1)
     }
 
     func buyIndoor(_ item: IndoorItem) {
@@ -164,11 +165,10 @@ struct IndoorRoomView: View {
         let ids = Set(inside.map(\.id))
         var list = entries.filter { $0.leave.map { now - $0 < IndoorRenderer.walk + 0.2 } ?? true }
         for i in list.indices where list[i].leave == nil && !ids.contains(list[i].id) { list[i].leave = now }
-        let capacity = max(game.indoorCapacity, 1)
         for r in inside where !list.contains(where: { $0.id == r.id && $0.leave == nil }) {
             list.removeAll { $0.id == r.id }
             let used = Set(list.filter { $0.leave == nil }.map(\.slot))
-            let slot = (0..<capacity).first { !used.contains($0) } ?? 0
+            let slot = (0..<999).first { !used.contains($0) } ?? 0
             list.append(IndoorEntry(id: r.id, look: r.look, slot: slot, enter: initial ? now - 100 : now, leave: nil))
         }
         entries = list
@@ -189,7 +189,7 @@ struct IndoorRoomView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Innengehege").font(MTheme.title(19))
-                    Text("\(inside.count) von \(game.indoorCapacity) warmen Plätzen").font(.caption.weight(.semibold))
+                    Text(inside.isEmpty ? "\(game.stage(.innengehege)) Wärmelampe\(game.stage(.innengehege) == 1 ? "" : "n")" : "\(inside.count) wärm\(inside.count == 1 ? "t" : "en") sich auf").font(.caption.weight(.semibold))
                 }
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -321,6 +321,13 @@ enum IndoorRenderer {
         var door: CGPoint { CGPoint(x: W * 0.07, y: floorY + H * 0.06) }
         func lampX(_ l: Int, of n: Int) -> CGFloat { W * (0.3 + 0.62 * (CGFloat(l) + 0.5) / CGFloat(max(n, 1))) }
         func slot(_ i: Int, lamps n: Int) -> CGPoint {
+            // Unter den Lampen je zwei; alle weiteren kuscheln sich davor in Reihen zusammen.
+            let cap = max(n, 1) * 2
+            if i >= cap {
+                let j = i - cap, row = j / 4, col = j % 4
+                return CGPoint(x: W * (0.28 + 0.66 * (CGFloat(col) + 0.5) / 4) + (row % 2 == 0 ? 0 : 18 * u),
+                               y: H * 0.72 + CGFloat(row) * H * 0.05)
+            }
             let l = min(i / 2, max(n - 1, 0))
             let spread = min(W * 0.62 / CGFloat(max(n, 1)) * 0.24, 62 * u)
             return CGPoint(x: lampX(l, of: n) + (i % 2 == 0 ? -spread : spread), y: H * 0.62 + (i % 2 == 0 ? 0 : 8 * u))
