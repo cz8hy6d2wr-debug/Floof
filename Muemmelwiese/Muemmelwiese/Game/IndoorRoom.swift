@@ -134,6 +134,7 @@ struct IndoorRoomView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var entries: [IndoorEntry] = []
     @State private var showsShop = false
+    @State private var expanded = false
 
     var body: some View {
         ZStack {
@@ -200,44 +201,56 @@ struct IndoorRoomView: View {
                           systemImage: "hammer.fill")
                         .font(.subheadline).foregroundStyle(ink)
                 } else {
-                    HStack(alignment: .top) {
-                        Label(game.coldness > 0 ? "Draußen ist es kalt – wer friert, kommt von selbst herein."
-                              : "Draußen ist es mild – wer warm ist, hoppelt wieder hinaus.",
-                              systemImage: game.coldness > 0 ? "thermometer.snowflake" : "sun.max.fill")
-                            .font(.footnote).foregroundStyle(ink.opacity(0.8))
-                        Spacer(minLength: 8)
+                    // Kompakt, damit die Kaninchen im Raum gut zu sehen sind – aufklappen zeigt alle Details.
+                    HStack(spacing: 10) {
+                        Image(systemName: game.coldness > 0 ? "thermometer.snowflake" : "sun.max.fill")
+                            .foregroundStyle(game.coldness > 0 ? Color(hex: 0x4D9DE0) : Color(hex: 0xE8A33A))
+                        Text(inside.isEmpty ? (game.coldness > 0 ? "Gerade wärmt sich niemand auf" : "Draußen mild – alle auf der Wiese")
+                             : "\(inside.count) wärm\(inside.count == 1 ? "t" : "en") sich auf")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(ink)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Spacer(minLength: 6)
+                        if !inside.isEmpty {
+                            Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+                                Image(systemName: expanded ? "chevron.down" : "chevron.up")
+                                    .font(.footnote.weight(.bold)).frame(width: 32, height: 32)
+                            }
+                            .buttonStyle(.bordered).tint(ink).controlSize(.small)
+                            .accessibilityLabel(expanded ? "Details zuklappen" : "Details zeigen")
+                        }
                         Button { showsShop = true } label: {
                             Label("Ausstatten", systemImage: "hammer.fill").font(.footnote.weight(.semibold))
                         }
                         .buttonStyle(.borderedProminent).tint(MTheme.carrot).controlSize(.small)
                     }
-                    if inside.isEmpty {
-                        Text("Gerade wärmt sich niemand auf.")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
-                    }
-                    ForEach(inside) { r in
-                        HStack(spacing: 10) {
-                            RabbitPortrait(look: r.look, size: 34, sleeping: r.warmthValue > 60)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(r.name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
-                                Text(IndoorRenderer.stateText(r.warmthValue)).font(.caption2).foregroundStyle(ink.opacity(0.6))
+                    if expanded {
+                        Text(game.coldness > 0 ? "Wer draußen friert, kommt von selbst herein." : "Wer warm ist, hoppelt wieder hinaus auf die Wiese.")
+                            .font(.caption).foregroundStyle(ink.opacity(0.7))
+                        ForEach(inside) { r in
+                            HStack(spacing: 10) {
+                                RabbitPortrait(look: r.look, size: 30, sleeping: r.warmthValue > 60)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(r.name).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                                    Text(IndoorRenderer.stateText(r.warmthValue)).font(.caption2).foregroundStyle(ink.opacity(0.6))
+                                }
+                                Spacer()
+                                ProgressView(value: r.warmthValue, total: 100).tint(IndoorRenderer.warmthColor(r.warmthValue)).frame(width: 70)
+                                Text("\(Int(r.warmthValue)) %").font(.caption.monospacedDigit()).foregroundStyle(ink.opacity(0.7))
                             }
-                            Spacer()
-                            Image(systemName: "thermometer.medium").foregroundStyle(IndoorRenderer.warmthColor(r.warmthValue))
-                            ProgressView(value: r.warmthValue, total: 100).tint(IndoorRenderer.warmthColor(r.warmthValue)).frame(width: 80)
-                            Text("\(Int(r.warmthValue)) %").font(.caption.monospacedDigit()).foregroundStyle(ink.opacity(0.7))
                         }
+                    }
                     }
                 }
             }
-            .padding(14)
+            .padding(.horizontal, 16).padding(.vertical, 10)
             .background {
-                RoundedRectangle(cornerRadius: 22).fill(Color(hex: 0xFBF6EC).opacity(0.96))
+                RoundedRectangle(cornerRadius: 22).fill(Color(hex: 0xFBF6EC).opacity(0.94))
                     .shadow(color: .black.opacity(0.2), radius: 12, y: 5)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
         .frame(maxWidth: 600)
     }
 }
@@ -311,13 +324,13 @@ enum IndoorRenderer {
         func slot(_ i: Int, lamps n: Int) -> CGPoint {
             let l = min(i / 2, max(n - 1, 0))
             let spread = min(W * 0.62 / CGFloat(max(n, 1)) * 0.24, 62 * u)
-            return CGPoint(x: lampX(l, of: n) + (i % 2 == 0 ? -spread : spread), y: H * 0.78 + (i % 2 == 0 ? 0 : 8 * u))
+            return CGPoint(x: lampX(l, of: n) + (i % 2 == 0 ? -spread : spread), y: H * 0.62 + (i % 2 == 0 ? 0 : 8 * u))
         }
     }
 
     static func draw(_ game: GardenGame, entries: [IndoorEntry], in ctx: inout GraphicsContext, size: CGSize, time: Double) {
         let W = size.width, H = size.height
-        let L = Layout(W: W, H: H, u: max(0.8, min(W, H) / 400), floorY: H * 0.56)
+        let L = Layout(W: W, H: H, u: max(0.8, min(W, H) / 400), floorY: H * 0.46)
         let u = L.u, floorY = L.floorY
         let lamps = max(game.stage(.innengehege), 0)
 
@@ -331,19 +344,19 @@ enum IndoorRenderer {
         // Lampen mit Lichtkegel
         for l in 0..<lamps {
             let lx = L.lampX(l, of: lamps)
-            let lampY = H * 0.22
+            let lampY = H * 0.19
             let flicker = 0.92 + 0.08 * sin(time * 7 + Double(l))
             var cone = Path()
             cone.move(to: CGPoint(x: lx - 14 * u, y: lampY + 10 * u))
             cone.addLine(to: CGPoint(x: lx + 14 * u, y: lampY + 10 * u))
-            cone.addLine(to: CGPoint(x: lx + W * 0.16, y: H * 0.86))
-            cone.addLine(to: CGPoint(x: lx - W * 0.16, y: H * 0.86))
+            cone.addLine(to: CGPoint(x: lx + W * 0.16, y: H * 0.7))
+            cone.addLine(to: CGPoint(x: lx - W * 0.16, y: H * 0.7))
             cone.closeSubpath()
             ctx.fill(cone, with: .linearGradient(Gradient(colors: [Color(hex: 0xFF8A3D).opacity(0.36 * flicker), Color(hex: 0xFF8A3D).opacity(0)]),
-                                                 startPoint: CGPoint(x: lx, y: lampY), endPoint: CGPoint(x: lx, y: H * 0.86)))
-            ctx.fill(Path(ellipseIn: CGRect(x: lx - W * 0.15, y: H * 0.71, width: W * 0.3, height: H * 0.12)),
+                                                 startPoint: CGPoint(x: lx, y: lampY), endPoint: CGPoint(x: lx, y: H * 0.7)))
+            ctx.fill(Path(ellipseIn: CGRect(x: lx - W * 0.15, y: H * 0.555, width: W * 0.3, height: H * 0.12)),
                      with: .radialGradient(Gradient(colors: [Color(hex: 0xFFB060).opacity(0.45 * flicker), .clear]),
-                                           center: CGPoint(x: lx, y: H * 0.77), startRadius: 0, endRadius: W * 0.15))
+                                           center: CGPoint(x: lx, y: H * 0.615), startRadius: 0, endRadius: W * 0.15))
             var cord = Path()
             cord.move(to: CGPoint(x: lx, y: 0)); cord.addLine(to: CGPoint(x: lx, y: lampY - 12 * u))
             ctx.stroke(cord, with: .color(Color(hex: 0x2A2A2A)), lineWidth: 2)
@@ -395,7 +408,7 @@ enum IndoorRenderer {
 
         // Vorn auf dem Boden: Wassernapf, Spielecke
         if game.hasIndoor(.spielecke) {
-            let p = CGPoint(x: W * 0.62, y: H * 0.93)
+            let p = CGPoint(x: W * 0.62, y: H * 0.76)
             ctx.fill(Path(ellipseIn: CGRect(x: p.x - 34 * u, y: p.y - 4 * u, width: 68 * u, height: 10 * u)), with: .color(.black.opacity(0.15)))
             var arch = Path()
             arch.move(to: CGPoint(x: p.x - 30 * u, y: p.y))
@@ -406,7 +419,7 @@ enum IndoorRenderer {
             ctx.fill(Path(ellipseIn: CGRect(x: p.x + 40 * u, y: p.y - 12 * u, width: 12 * u, height: 12 * u)), with: .color(Color(hex: 0xC69B5E)))
         }
         if game.hasIndoor(.wassernapf) {
-            let p = CGPoint(x: W * 0.88, y: H * 0.92)
+            let p = CGPoint(x: W * 0.88, y: H * 0.75)
             ctx.fill(Path(ellipseIn: CGRect(x: p.x - 18 * u, y: p.y - 6 * u, width: 36 * u, height: 12 * u)), with: .color(Color(hex: 0x3F7FC9)))
             ctx.fill(Path(ellipseIn: CGRect(x: p.x - 14 * u, y: p.y - 5 * u, width: 28 * u, height: 7 * u)), with: .color(Color(hex: 0x9ED2F5)))
             let glint = 0.5 + 0.5 * sin(time * 2)
@@ -449,7 +462,7 @@ enum IndoorRenderer {
         ctx.fill(Path(CGRect(x: opening.minX, y: opening.maxY - opening.height * 0.3, width: opening.width, height: opening.height * 0.3)),
                  with: .color(snowy ? .white.opacity(0.9) : Color(hex: 0x6EA34E)))
         // Fenster mit Wetter
-        let win = CGRect(x: W * 0.17, y: H * 0.14, width: W * 0.22, height: H * 0.14)
+        let win = CGRect(x: W * 0.17, y: H * 0.15, width: W * 0.22, height: H * 0.12)
         ctx.fill(Path(roundedRect: win, cornerRadius: 4), with: .color(outside))
         if snowy {
             ctx.fill(Path(CGRect(x: win.minX, y: win.maxY - win.height * 0.3, width: win.width, height: win.height * 0.3)), with: .color(.white.opacity(0.9)))
@@ -487,14 +500,14 @@ enum IndoorRenderer {
         // Lichterkette oben an der Wand
         if game.hasIndoor(.lichterkette) {
             var cord = Path()
-            cord.move(to: CGPoint(x: W * 0.14, y: H * 0.05))
+            cord.move(to: CGPoint(x: W * 0.14, y: H * 0.09))
             var pts: [CGPoint] = []
             for k in 0...6 {
                 let x0 = W * (0.14 + 0.13 * CGFloat(k))
-                let mid = CGPoint(x: x0 + W * 0.065, y: H * 0.09)
-                let end = CGPoint(x: x0 + W * 0.13, y: H * 0.05)
+                let mid = CGPoint(x: x0 + W * 0.065, y: H * 0.13)
+                let end = CGPoint(x: x0 + W * 0.13, y: H * 0.09)
                 cord.addQuadCurve(to: end, control: mid)
-                pts.append(CGPoint(x: x0 + W * 0.065, y: H * 0.07))
+                pts.append(CGPoint(x: x0 + W * 0.065, y: H * 0.11))
             }
             ctx.stroke(cord, with: .color(Color(hex: 0x2E3A22)), lineWidth: 1.2)
             let colors = [Color(hex: 0xFFD54A), Color(hex: 0xFF9F5A), Color(hex: 0xFFF1C4)]
@@ -537,7 +550,7 @@ enum IndoorRenderer {
 
         // Teppich
         if game.hasIndoor(.teppich) {
-            let rug = CGRect(x: W * 0.28, y: H * 0.7, width: W * 0.66, height: H * 0.17)
+            let rug = CGRect(x: W * 0.28, y: H * 0.54, width: W * 0.66, height: H * 0.15)
             ctx.fill(Path(ellipseIn: rug), with: .color(Color(hex: 0xB5524A)))
             ctx.fill(Path(ellipseIn: rug.insetBy(dx: 10 * u, dy: 6 * u)), with: .color(Color(hex: 0xE3B04B)))
             ctx.fill(Path(ellipseIn: rug.insetBy(dx: 22 * u, dy: 12 * u)), with: .color(Color(hex: 0x4E8FA8)))
@@ -545,7 +558,7 @@ enum IndoorRenderer {
         }
         // Kuschelhöhle links vorn
         if game.hasIndoor(.kuschelhoehle) {
-            let p = CGPoint(x: W * 0.16, y: H * 0.86)
+            let p = CGPoint(x: W * 0.16, y: H * 0.7)
             ctx.fill(Path(ellipseIn: CGRect(x: p.x - 36 * u, y: p.y - 5 * u, width: 72 * u, height: 12 * u)), with: .color(.black.opacity(0.15)))
             var dome = Path()
             dome.move(to: CGPoint(x: p.x - 32 * u, y: p.y))

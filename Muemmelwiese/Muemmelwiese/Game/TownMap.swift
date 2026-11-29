@@ -133,7 +133,7 @@ struct TownMapView: View {
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .glassEffect(.regular, in: .rect(cornerRadius: 18))
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 22).padding(.top, 8)
                 Spacer()
             }
         }

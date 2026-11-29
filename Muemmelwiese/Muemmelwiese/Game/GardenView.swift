@@ -156,8 +156,8 @@ struct GardenView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 6)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 14)
             } else if landscape {
                 // Querformat: Infos links, Werkzeuge senkrecht am rechten Rand, Wiese in voller Breite.
                 HStack(alignment: .top, spacing: 12) {
@@ -175,8 +175,8 @@ struct GardenView: View {
                         .frame(width: 70)
                         .frame(maxHeight: .infinity, alignment: .center)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
             } else {
                 VStack(spacing: 10) {
                     topBar
@@ -187,8 +187,8 @@ struct GardenView: View {
                     panels
                     toolbar(vertical: false)
                 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 4)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 12)
                 .frame(maxWidth: 560)
             }
         }
@@ -207,8 +207,10 @@ struct GardenView: View {
                 // Bei einem Fest wird es in der Leiste eng – dann nur Symbol und Temperatur.
                 if game.activeEvent == nil { Text(kind.title).foregroundStyle(.secondary) }
             }
-            Image(systemName: game.season.symbol).foregroundStyle(MTheme.leaf)
-                .accessibilityLabel(game.season.title)
+            if game.activeEvent == nil {
+                Image(systemName: game.season.symbol).foregroundStyle(MTheme.leaf)
+                    .accessibilityLabel(game.season.title)
+            }
         }
         .font(.caption.weight(.semibold))
         .lineLimit(1)
@@ -221,7 +223,7 @@ struct GardenView: View {
     /// Station: Level, Wetter, Aufgaben, Vermittlung, Hoppelgram.
     private var stationBar: some View {
         let _ = game.hudTick
-        return HStack(spacing: 8) {
+        return HStack(spacing: 6) {
             Button { showsStation = true } label: {
                 LevelBadge(level: game.level, progress: Double(game.xp) / Double(max(game.xpForNext, 1)))
             }
@@ -374,7 +376,7 @@ struct GardenView: View {
             // Aufgeklappt sitzt das Album rechts vom Falz neben dem Wetter.
             if !unfolded { albumButton }
         }
-        .padding(.top, 4)
+        .padding(.top, 8)
     }
 
     /// Dorfkarte: Tierhandlung, Baumarkt, Tierarzt, Edith, Feld und Marktplatz

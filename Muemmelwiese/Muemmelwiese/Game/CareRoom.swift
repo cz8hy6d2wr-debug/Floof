@@ -377,8 +377,8 @@ struct CareRoomView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 22)
+        .padding(.bottom, 12)
         .frame(maxWidth: 600)
         .animation(.spring(duration: 0.3), value: room.note)
     }
