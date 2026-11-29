@@ -928,8 +928,9 @@ struct GardenShop: View {
                     Text(game.season == .winter ? "Im Winter wächst kaum Gras – Heu und Zweige halten deine Kaninchen satt." : "")
                 }
 
+                ForEach([true, false], id: \.self) { herbs in
                 Section {
-                    ForEach(GardenFoodKind.allCases.filter(\.isSnack)) { kind in
+                    ForEach(GardenFoodKind.allCases.filter { $0.isSnack && $0.isHerb == herbs }) { kind in
                         let bundle = kind.shopBundle!
                         HStack(spacing: 12) {
                             SnackPortrait(kind: kind, size: 52)
@@ -947,9 +948,11 @@ struct GardenShop: View {
                         }
                     }
                 } header: {
-                    Text("Snacks")
+                    Text(herbs ? "Kräuterregal" : "Snacks")
                 } footer: {
-                    Text("Snacks findest du danach beim Füttern und im Pflegeraum als Leckerli. Fundtiere werden mit Kräutern und Apfelchips besonders schnell zutraulich.")
+                    Text(herbs ? "Brennnessel und Ringelblume pflegen das Fell, Kamille und Melisse beruhigen, Pfefferminze hilft bei Bauchweh, Spitzwegerich wärmt von innen."
+                         : "Snacks und Kräuter findest du danach beim Füttern und im Pflegeraum als Leckerli. Fundtiere werden damit besonders schnell zutraulich.")
+                }
                 }
 
                 }

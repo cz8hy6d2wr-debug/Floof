@@ -451,10 +451,10 @@ enum VisitorWish: Codable, Hashable {
         case .selten:
             return [.futter(.loewenzahn), .futter(.moehre), .streicheln, .kurzerRasen, .buersten,
                     .deko(.stein), .deko(.busch), .deko(.blumenbeet), .deko(.sonnenblumen), .deko(.pilz),
-                    .futter(.kraeuter), .futter(.timothyKissen), .deko(.kartonburg), .deko(.snackball)].randomElement()!
+                    .futter(.kraeuter), .futter(.timothyKissen), .futter(.dill), .futter(.basilikum), .deko(.kartonburg), .deko(.snackball)].randomElement()!
         case .superSelten:
             return [.futter(.moehre), .streicheln, .deko(.tunnel), .deko(.laterne), .deko(.baumstamm),
-                    .deko(.gartenzwerg), .deko(.heuraufe), .futter(.apfelchips), .futter(.knabberrolle),
+                    .deko(.gartenzwerg), .deko(.heuraufe), .futter(.apfelchips), .futter(.knabberrolle), .futter(.kamille), .futter(.ringelblume),
                     .deko(.buddelkiste), .deko(.holzbruecke)].randomElement()!
         case .legendaer:
             return [.deko(.teich), .deko(.feenring), .deko(.tunnel), .futter(.moehre)].randomElement()!
@@ -750,10 +750,14 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
     case heu, loewenzahn, moehre, zweige
     // Snacks aus der Tierhandlung
     case timothyKissen, kraeuter, petersilie, knabberrolle, apfelchips
+    // Kräuter
+    case dill, pfefferminze, basilikum, kamille, spitzwegerich, brennnessel, ringelblume, melisse
     var id: String { rawValue }
 
     /// Snacks gibt es nur in der Tierhandlung – sie erscheinen erst, wenn man welche hat.
     var isSnack: Bool { ![.heu, .loewenzahn, .moehre, .zweige].contains(self) }
+    /// Kräuter bekommen in der Tierhandlung ein eigenes Regal.
+    var isHerb: Bool { [.kraeuter, .petersilie, .dill, .pfefferminze, .basilikum, .kamille, .spitzwegerich, .brennnessel, .ringelblume, .melisse].contains(self) }
 
     /// Kurze Beschreibung für den Shop
     var shopDetail: String {
@@ -763,7 +767,15 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .moehre: "Das liebste Leckerli."
         case .zweige: "Winterfutter – wenn kein frisches Grün wächst."
         case .timothyKissen: "Gepresstes Timothy-Heu als Kissen – zum Knabbern und Kuscheln. Gut für die Zähne."
-        case .kraeuter: "Getrocknete Wiesenkräuter mit Kamille und Spitzwegerich. Macht schnell zutraulich."
+        case .kraeuter: "Getrocknete Kräutermischung von der Wiese. Macht schnell zutraulich."
+        case .dill: "Frischer, fedriger Dill – duftet stark und schmeckt fast allen."
+        case .pfefferminze: "Erfrischend und gut für die Verdauung. Nur ein paar Blätter."
+        case .basilikum: "Aromatisches Basilikum – ein Lieblingskraut vieler Kaninchen."
+        case .kamille: "Getrocknete Kamillenblüten. Beruhigt – nach dem Pflegeraum genau richtig."
+        case .spitzwegerich: "Lange Blätter von der Wiese. Gut für Atemwege und Abwehrkräfte."
+        case .brennnessel: "Getrocknet brennt sie nicht mehr – reich an Mineralien, macht das Fell glänzend."
+        case .ringelblume: "Leuchtend orange Blüten. Hübsch und gut für Haut und Fell."
+        case .melisse: "Zitronenmelisse – mild, frisch und entspannend."
         case .petersilie: "Frisches Bund Petersilie – reich an Vitamin C."
         case .knabberrolle: "Pappröhre gefüllt mit Heu und Blüten. Nutzt die Zähne ab und macht Spaß."
         case .apfelchips: "Getrocknete Apfelringe ohne Zucker. Heiß geliebt – aber nur in Maßen!"
@@ -781,6 +793,14 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .petersilie: "Petersilie"
         case .knabberrolle: "Knabberrolle"
         case .apfelchips: "Apfelchips"
+        case .dill: "Dill"
+        case .pfefferminze: "Pfefferminze"
+        case .basilikum: "Basilikum"
+        case .kamille: "Kamille"
+        case .spitzwegerich: "Spitzwegerich"
+        case .brennnessel: "Brennnessel"
+        case .ringelblume: "Ringelblume"
+        case .melisse: "Zitronenmelisse"
         }
     }
 
@@ -795,6 +815,14 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .petersilie: "laurel.leading"
         case .knabberrolle: "cylinder.fill"
         case .apfelchips: "smallcircle.filled.circle.fill"
+        case .dill: "leaf.fill"
+        case .pfefferminze: "leaf.fill"
+        case .basilikum: "leaf.fill"
+        case .kamille: "camera.macro"
+        case .spitzwegerich: "leaf.fill"
+        case .brennnessel: "leaf.fill"
+        case .ringelblume: "camera.macro"
+        case .melisse: "leaf.fill"
         }
     }
 
@@ -809,6 +837,14 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .petersilie: Color(hex: 0x2F8F3A)
         case .knabberrolle: Color(hex: 0xA77B4F)
         case .apfelchips: Color(hex: 0xD9534F)
+        case .dill: Color(hex: 0x6BA84F)
+        case .pfefferminze: Color(hex: 0x3FAF7A)
+        case .basilikum: Color(hex: 0x3E8E3A)
+        case .kamille: Color(hex: 0xE8B923)
+        case .spitzwegerich: Color(hex: 0x5C8A3A)
+        case .brennnessel: Color(hex: 0x4A7A34)
+        case .ringelblume: Color(hex: 0xF08A24)
+        case .melisse: Color(hex: 0x8DBE4A)
         }
     }
 
@@ -817,18 +853,21 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .heu: 30; case .loewenzahn: 18; case .moehre: 25; case .zweige: 26
         case .timothyKissen: 34; case .kraeuter: 12; case .petersilie: 16; case .knabberrolle: 20; case .apfelchips: 6
+        case .dill, .basilikum, .melisse: 14; case .pfefferminze: 10; case .kamille: 8; case .spitzwegerich: 16; case .brennnessel: 15; case .ringelblume: 10
         }
     }
     var joy: Double {
         switch self {
         case .heu: 4; case .loewenzahn: 14; case .moehre: 25; case .zweige: 18
         case .timothyKissen: 22; case .kraeuter: 20; case .petersilie: 18; case .knabberrolle: 26; case .apfelchips: 34
+        case .dill: 22; case .basilikum: 24; case .melisse: 20; case .pfefferminze: 18; case .kamille: 26; case .spitzwegerich: 16; case .brennnessel: 14; case .ringelblume: 20
         }
     }
     var trust: Double {
         switch self {
         case .heu: 30; case .loewenzahn: 45; case .moehre: 80; case .zweige: 60
         case .timothyKissen: 60; case .kraeuter: 85; case .petersilie: 55; case .knabberrolle: 65; case .apfelchips: 100
+        case .dill: 70; case .basilikum: 75; case .melisse: 70; case .pfefferminze: 60; case .kamille: 90; case .spitzwegerich: 55; case .brennnessel: 50; case .ringelblume: 65
         }
     }
     /// Wie stark eine ganze Portion die Zähne abnutzt.
@@ -851,6 +890,12 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .petersilie: (3, 12)
         case .knabberrolle: (2, 16)
         case .apfelchips: (4, 20)
+        case .dill, .basilikum, .melisse: (3, 12)
+        case .pfefferminze: (3, 10)
+        case .kamille: (3, 14)
+        case .spitzwegerich: (3, 10)
+        case .brennnessel: (3, 12)
+        case .ringelblume: (3, 16)
         }
     }
 }

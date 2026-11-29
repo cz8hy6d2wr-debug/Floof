@@ -732,6 +732,14 @@ final class GardenGame {
             if kind.toothWear > 0 { r.teeth = max(0, r.teethValue - kind.toothWear * bite) }
             // Zu viele süße Apfelchips schlagen auf den Bauch.
             if kind == .apfelchips { r.sweets = min(100, (r.sweets ?? 0) + 60 * bite) }
+            // Kräuter mit kleinen Extras
+            switch kind {
+            case .brennnessel, .ringelblume: r.coat = min(100, r.coatValue + 12 * bite)
+            case .kamille, .melisse: r.mood = min(100, r.mood + 8 * bite); r.sweets = r.sweets.map { max(0, $0 - 20 * bite) }
+            case .pfefferminze: r.sweets = r.sweets.map { max(0, $0 - 40 * bite) }
+            case .spitzwegerich: r.warmth = min(100, r.warmthValue + 6 * bite)
+            default: break
+            }
             if r.isVisitor {
                 if case .futter(let wanted)? = r.wish, wanted == kind, r.wishFulfilled != true {
                     fulfillWish(&r, &a)

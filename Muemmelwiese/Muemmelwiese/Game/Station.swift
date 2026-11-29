@@ -426,7 +426,7 @@ extension GardenGame {
         else if r.hunger < 55 { add("Bald Hunger", "fork.knife", urgent: false, "Futter auslegen oder Rasen wachsen lassen.") }
         if r.teethValue >= 85 { add("Zähne viel zu lang", "mouth.fill", urgent: true, "Dr. Wagner – und künftig mehr Heu und Zweige.") }
         else if r.teethValue >= 60 { add("Zähne zu lang", "mouth.fill", urgent: false, "Mehr Heu, Apfelzweige, Timothy-Kissen oder Knabberrollen füttern.") }
-        if (r.sweets ?? 0) > 70 { add("Bauchweh von Süßem", "exclamationmark.bubble.fill", urgent: false, "Erst mal keine Apfelchips mehr – Heu und frisches Grün geben.") }
+        if (r.sweets ?? 0) > 70 { add("Bauchweh von Süßem", "exclamationmark.bubble.fill", urgent: false, "Erst mal keine Apfelchips – Heu, Pfefferminze oder Kamille helfen dem Bauch.") }
         if r.clawValue >= 80 { add("Krallen viel zu lang", "scissors", urgent: true, "Im Pflegeraum Krallen schneiden.") }
         else if r.clawValue >= 60 { add("Krallen schneiden", "scissors", urgent: false, "Im Pflegeraum die Pfoten antippen.") }
         if r.coatValue < 30 { add("Fell verfilzt", "comb.fill", urgent: true, "Bürsten – auf der Wiese oder im Pflegeraum.") }
@@ -523,7 +523,7 @@ extension GardenGame {
     func careTreat(_ id: UUID) -> Bool {
         guard let i = index(of: id) else { return false }
         let kind: GardenFoodKind
-        if let snack = [GardenFoodKind.kraeuter, .petersilie, .apfelchips, .timothyKissen, .knabberrolle].first(where: { inventory[$0] > 0 }) { kind = snack }
+        if let snack = (GardenFoodKind.allCases.filter(\.isHerb) + [.apfelchips, .timothyKissen, .knabberrolle]).first(where: { inventory[$0] > 0 }) { kind = snack }
         else if inventory.loewenzahn > 0 { kind = .loewenzahn } else if inventory.moehre > 0 { kind = .moehre }
         else if inventory.zweige > 0 { kind = .zweige } else { return false }
         inventory[kind] -= 1

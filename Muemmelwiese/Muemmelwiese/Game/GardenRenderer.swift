@@ -1028,7 +1028,77 @@ enum GardenRenderer {
                 ctx.stroke(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 4.5, width: 12, height: 9)), with: .color(Color(hex: 0xC94A3C)), lineWidth: 1.4)
                 ctx.fill(Path(ellipseIn: CGRect(x: c.x - 1.5, y: c.y - 1.2, width: 3, height: 2.4)), with: .color(Color(hex: 0xD9C48A)))
             }
+        case .dill:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x6BA84F), style: .feathery, flower: Color(hex: 0xE6D34A))
+        case .pfefferminze:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x3FAF7A), style: .round, flower: nil)
+        case .basilikum:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x3E8E3A), style: .round, flower: nil)
+        case .melisse:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x8DBE4A), style: .round, flower: nil)
+        case .spitzwegerich:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x5C8A3A), style: .long, flower: nil)
+        case .brennnessel:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x4A7A34), style: .pointed, flower: nil)
+        case .kamille:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x7FA34A), style: .feathery, flower: .white)
+        case .ringelblume:
+            herbBunch(&ctx, seed: seed, leaf: Color(hex: 0x5E9A3A), style: .long, flower: Color(hex: 0xF08A24))
         }
+    }
+
+    enum HerbStyle { case feathery, round, long, pointed }
+
+    /// Ein Bund Kräuter: Stängel, Blätter in verschiedenen Formen, auf Wunsch mit Blüten.
+    static func herbBunch(_ ctx: inout GraphicsContext, seed: Int, leaf: Color, style: HerbStyle, flower: Color?) {
+        let dark = mix(leaf, .black, 0.3)
+        for k in 0..<5 {
+            let a = -Double.pi / 2 + (Double(k) - 2) * 0.34 + Double(hash(seed, k, 20) - 0.5) * 0.15
+            let len: CGFloat = 13 + hash(seed, k, 21) * 5
+            let tip = CGPoint(x: CGFloat(cos(a)) * len, y: CGFloat(sin(a)) * len)
+            var stem = Path(); stem.move(to: .zero); stem.addLine(to: tip)
+            ctx.stroke(stem, with: .color(dark), lineWidth: 1.1)
+            switch style {
+            case .feathery:
+                var f = Path()
+                for j in 1...4 {
+                    let t = CGFloat(j) / 4.5
+                    let b = CGPoint(x: tip.x * t, y: tip.y * t)
+                    f.move(to: b); f.addLine(to: CGPoint(x: b.x - 3.5, y: b.y - 2.5))
+                    f.move(to: b); f.addLine(to: CGPoint(x: b.x + 3.5, y: b.y - 2.5))
+                }
+                ctx.stroke(f, with: .color(leaf), lineWidth: 0.9)
+            case .round:
+                for j in 1...2 {
+                    let t = CGFloat(j) / 2.2
+                    let b = CGPoint(x: tip.x * t, y: tip.y * t)
+                    ctx.fill(Path(ellipseIn: CGRect(x: b.x - 3.6, y: b.y - 2.8, width: 7.2, height: 5.6)), with: .color(leaf))
+                }
+                ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 3, y: tip.y - 3, width: 6, height: 6)), with: .color(mix(leaf, .white, 0.15)))
+            case .long:
+                var l = Path()
+                l.move(to: CGPoint(x: tip.x * 0.2, y: tip.y * 0.2))
+                l.addQuadCurve(to: tip, control: CGPoint(x: tip.x * 0.6 + 3, y: tip.y * 0.6))
+                l.addQuadCurve(to: CGPoint(x: tip.x * 0.2, y: tip.y * 0.2), control: CGPoint(x: tip.x * 0.6 - 3, y: tip.y * 0.6))
+                ctx.fill(l, with: .color(leaf))
+            case .pointed:
+                for j in 1...2 {
+                    let t = CGFloat(j) / 2.2
+                    let b = CGPoint(x: tip.x * t, y: tip.y * t)
+                    var l = Path()
+                    l.move(to: CGPoint(x: b.x - 4, y: b.y + 1)); l.addLine(to: CGPoint(x: b.x, y: b.y - 5)); l.addLine(to: CGPoint(x: b.x + 4, y: b.y + 1))
+                    l.closeSubpath()
+                    ctx.fill(l, with: .color(leaf))
+                }
+            }
+            if let flower, k % 2 == 0 {
+                ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 3.2, y: tip.y - 3.2, width: 6.4, height: 6.4)), with: .color(flower))
+                ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 1.3, y: tip.y - 1.3, width: 2.6, height: 2.6)),
+                         with: .color(flower == .white ? Color(hex: 0xF2C230) : mix(flower, .black, 0.25)))
+            }
+        }
+        // Bastband
+        ctx.fill(Path(roundedRect: CGRect(x: -3, y: -3, width: 6, height: 4), cornerRadius: 1), with: .color(Color(hex: 0xC9A646)))
     }
 
     @MainActor
