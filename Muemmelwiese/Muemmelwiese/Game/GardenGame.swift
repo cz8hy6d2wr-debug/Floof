@@ -202,6 +202,7 @@ final class GardenGame {
         inventory = save.inventory
         refreshClock()
         if demo, GardenDemo.screen == "wish" { selectedID = save.rabbits.last?.id }
+        if demo, GardenDemo.screen == "indoor" { showsIndoorRoom = true }
         for rabbit in save.rabbits { actors[rabbit.id] = RabbitActor() }
         if !demo { catchUp(seconds: Date.now.timeIntervalSince(save.lastSaved)) }
         if !demo { checkWinterSupplies() }
@@ -2305,6 +2306,16 @@ final class GardenGame {
         s.combos = Set(s.rabbits.map { Progression.comboKey($0.look) })
         for i in s.rabbits.indices where !s.rabbits[i].isVisitor {
             s.rabbits[i].joined = Date.now.addingTimeInterval(-3600)
+        }
+        // Innengehege mit Ausstattung; für das Bildschirmfoto wärmen sich zwei gerade auf
+        s.upgrades = (s.upgrades ?? [:]).merging(["innengehege": 2]) { max($0, $1) }
+        s.indoorItems = ["strohbett", "heuraufe", "wassernapf", "kuschelhoehle", "teppich", "lichterkette", "kraeutertopf"]
+        if GardenDemo.screen == "indoor" {
+            let idx = s.rabbits.indices.filter { !s.rabbits[$0].isVisitor }.prefix(3)
+            for (n, i) in idx.enumerated() {
+                s.rabbits[i].indoors = true
+                s.rabbits[i].warmth = [30, 60, 88][n]
+            }
         }
         return s
     }
