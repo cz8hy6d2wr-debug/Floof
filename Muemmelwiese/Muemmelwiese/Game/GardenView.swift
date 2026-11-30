@@ -309,7 +309,6 @@ struct GardenView: View {
         HStack(spacing: 8) {
             Menu {
                 Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
-                Button { game.showsIndoorRoom = true } label: { Label("Innengehege ansehen", systemImage: "lightbulb.max.fill") }
                 Button { showsEvent = true } label: { Label(game.activeEvent.map { "Fest: \($0.title)" } ?? "Feste im Jahr", systemImage: "party.popper.fill") }
                 if game.save.guideHidden == true, (game.save.guide ?? 0) < GuideStep.allCases.count {
                     Button { game.hideGuide(false) } label: { Label("Erste Schritte einblenden", systemImage: "signpost.right.fill") }
