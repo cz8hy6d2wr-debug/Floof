@@ -2289,9 +2289,8 @@ enum GardenRenderer {
             lid.addArc(center: eye, radius: 4.1, startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
             h.stroke(lid, with: .color(Color(hex: 0x1F1009).opacity(0.6)), lineWidth: 1.1)
             // Spiegelung eines Fensters: kleines helles Rechteck mit Sprosse, dazu ein weicher Schein
-            h.fill(Path(roundedRect: CGRect(x: eye.x + 0.1, y: eye.y - 3.3, width: 2.6, height: 2.3), cornerRadius: 0.6), with: .color(.white.opacity(0.95)))
-            h.stroke(Path { p in p.move(to: CGPoint(x: eye.x + 1.4, y: eye.y - 3.3)); p.addLine(to: CGPoint(x: eye.x + 1.4, y: eye.y - 1)) },
-                     with: .color(Color(hex: 0x3A2A20).opacity(0.35)), lineWidth: 0.3)
+            h.fill(Path(roundedRect: CGRect(x: eye.x + 0.4, y: eye.y - 3.1, width: 2, height: 1.7), cornerRadius: 0.8), with: .color(.white.opacity(0.9)))
+            h.fill(Path(ellipseIn: CGRect(x: eye.x - 2.6, y: eye.y - 3.4, width: 3.6, height: 2.4)), with: .color(.white.opacity(0.12)))
             h.fill(Path(ellipseIn: CGRect(x: eye.x - 2.4, y: eye.y + 1.1, width: 1.2, height: 1.2)), with: .color(.white.opacity(0.6)))
             // Wimpern am oberen Lidrand
             var lashes = Path()
