@@ -506,7 +506,7 @@ enum Illness: String, Codable, CaseIterable {
 enum DecorKind: String, Codable, CaseIterable, Identifiable {
     case stein, busch, pilz, sonnenblumen, blumenbeet, gartenzwerg, baumstamm, laterne, tunnel, heuraufe, teich, feenring
     // Spielzeug
-    case weidenball, snackball, kartonburg, buddelkiste, holzbruecke
+    case weidenball, snackball, kartonburg, buddelkiste, holzbruecke, huerde
     // Fest-Deko
     case osternest, eierbaum, kuerbislaterne, strohballen, weihnachtsbaum, schneemann
     var id: String { rawValue }
@@ -530,7 +530,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var isToy: Bool { [.weidenball, .snackball, .kartonburg, .buddelkiste, .holzbruecke, .tunnel].contains(self) }
+    var isToy: Bool { [.weidenball, .snackball, .kartonburg, .buddelkiste, .holzbruecke, .tunnel, .huerde].contains(self) }
 
     var title: String {
         switch self {
@@ -551,6 +551,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "Kartonburg"
         case .buddelkiste: "Buddelkiste"
         case .holzbruecke: "Holzbrücke"
+        case .huerde: "Kaninhop-Hürde"
         case .osternest: "Osternest"
         case .eierbaum: "Ostereierbaum"
         case .kuerbislaterne: "Kürbislaterne"
@@ -579,6 +580,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "Pappkarton mit Türen und Fenstern – zum Verstecken und Umbauen."
         case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln."
         case .holzbruecke: "Gebogene Brücke zum Drüberhoppeln und Drunterliegen."
+        case .huerde: "Kleine Sporthürde – sportliche Kaninchen springen von selbst drüber. Antippen öffnet den Parcours."
         case .osternest: "Ein Nest aus Heu mit bunten Eiern – zum Reinkuscheln."
         case .eierbaum: "Ein Strauch mit bemalten Eiern. Sieht nach Frühling aus."
         case .kuerbislaterne: "Leuchtet nachts gemütlich orange."
@@ -607,6 +609,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: 35
         case .buddelkiste: 50
         case .holzbruecke: 48
+        case .huerde: 45
         case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 0
         }
     }
@@ -631,6 +634,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: 5
         case .buddelkiste: 7
         case .holzbruecke: 6
+        case .huerde: 4
         case .osternest, .kuerbislaterne, .schneemann: 6
         case .eierbaum, .strohballen, .weihnachtsbaum: 10
         }
@@ -655,6 +659,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .kartonburg: "shippingbox.fill"
         case .buddelkiste: "square.dashed.inset.filled"
         case .holzbruecke: "rectangle.split.3x1.fill"
+        case .huerde: "figure.run"
         case .osternest: "oval.portrait.fill"
         case .eierbaum: "tree.fill"
         case .kuerbislaterne: "flame.fill"
@@ -745,6 +750,8 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     var lastCheckup: Date?
     /// Wie viele süße Snacks es zuletzt bekommen hat (0…100) – zu viel gibt Bauchweh.
     var sweets: Double?
+    /// Kaninhop-Können 0…100
+    var sport: Double?
     /// Geimpft (RHD und Myxomatose) – Voraussetzung für die Vermittlung
     var vaccinated: Bool?
     /// Wärme 0…100 (draußen bei Kälte sinkt sie)
@@ -1117,6 +1124,9 @@ struct GardenSave: Codable {
     /// Ausstattung im Innengehege, Ernte-Tag der Kräutertöpfe
     var indoorItems: [String]?
     var herbPotDay: String?
+    /// Kaninhop: Tag des letzten Turniers, gewonnene Pokale
+    var tournamentDay: String?
+    var trophies: Int?
     var followers: Int?
 
     func stock(_ kind: DecorKind) -> Int { decorStock[kind.rawValue] ?? 0 }

@@ -410,6 +410,8 @@ extension GardenGame {
         }
         save.adoptions = records
         if bondedPair { bonus += adopter.stars * 2 / 5 }
+        // Kaninhop-Sportler sind beliebt
+        bonus += chosen.filter { $0.sportValue >= 60 }.count * adopter.stars / 4
         inventory.sterne += adopter.stars + bonus
         notify.notificationOccurred(.success)
         let names = chosen.map(\.name).formatted(.list(type: .and))

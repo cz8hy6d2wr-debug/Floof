@@ -113,6 +113,8 @@ final class GardenGame {
     var showsIndoorRoom = false
     /// Leerer Beetplatz, für den gerade etwas ausgesucht wird
     var plantingSlot: Int?
+    /// Kaninhop-Parcours offen
+    var showsParcours = false
     /// Wie viele Vollbild-Räume (Dorf, Pflegeraum, Innengehege) offen sind – solange ruht das Wiesen-Bild.
     var coverDepth = 0
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
@@ -1102,6 +1104,17 @@ final class GardenGame {
                 r.energy = max(0, r.energy - 4)
                 a.mode = .dig
                 a.timer = .random(in: 3...5)
+            case .huerde:
+                // drüber springen – auf die andere Seite, hoher Bogen
+                let side: Double = r.x < d.x ? 1 : -1
+                a.mode = .binky
+                a.hopFrom = CGPoint(x: r.x, y: r.y)
+                a.hopTo = clampToLawn(CGPoint(x: d.x + side * 0.07, y: r.y))
+                a.facing = CGFloat(side)
+                a.hopT = 0; a.hopDuration = 0.6; a.hopHeight = 30 + r.sportValue * 0.15
+                a.spinDirection = 0
+                r.mood = min(100, r.mood + 4)
+                if !r.isVisitor { r.sport = min(100, r.sportValue + 0.5) }
             case .holzbruecke:
                 r.mood = min(100, r.mood + 6)
                 a.mode = Bool.random() ? .flop : .binky
@@ -1533,6 +1546,17 @@ final class GardenGame {
             }
             light.impactOccurred()
             return
+        }
+
+        // Kaninhop-Hürde antippen → Parcours
+        if tool == .hand {
+            for d in save.decor where d.kind == .huerde {
+                let c = screen(d.x, d.y), sc = scale(atY: d.y)
+                if hypot(c.x - p.x, c.y - 14 * sc - p.y) < 28 * sc {
+                    showsParcours = true
+                    return
+                }
+            }
         }
 
         // Beet

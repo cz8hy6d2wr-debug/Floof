@@ -1780,6 +1780,17 @@ enum GardenRenderer {
             ctx.fill(nose, with: .color(Color(hex: 0xE8772E)))
             ctx.fill(Path(CGRect(x: -6, y: -55, width: 12, height: 7)), with: .color(Color(hex: 0x2A2A2A)))
             ctx.fill(Path(CGRect(x: -9, y: -49, width: 18, height: 2)), with: .color(Color(hex: 0x2A2A2A)))
+        case .huerde:
+            ctx.fill(ellipse(0, 0, 56, 8), with: .color(shadow))
+            for x in [CGFloat(-22), 22] {
+                ctx.fill(Path(CGRect(x: x - 2, y: -30, width: 4, height: 30)), with: .color(Color(hex: 0xEDE6D6)))
+                ctx.fill(Path(CGRect(x: x - 5, y: -2, width: 10, height: 3)), with: .color(Color(hex: 0xC9BFAA)))
+            }
+            let bar = CGRect(x: -24, y: -22, width: 48, height: 4)
+            ctx.fill(Path(roundedRect: bar, cornerRadius: 2), with: .color(.white))
+            for k in 0..<6 where k % 2 == 0 {
+                ctx.fill(Path(CGRect(x: bar.minX + CGFloat(k) * 8, y: bar.minY, width: 8, height: 4)), with: .color(Color(hex: 0xC8343A)))
+            }
         case .heuraufe:
             ctx.fill(ellipse(0, 0, 50, 9), with: .color(shadow))
             ctx.fill(Path(roundedRect: CGRect(x: -22, y: -40, width: 44, height: 40), cornerRadius: 3), with: .color(Color(hex: 0xB98A5A)))

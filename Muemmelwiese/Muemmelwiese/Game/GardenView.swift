@@ -105,6 +105,7 @@ struct GardenView: View {
         .sheet(isPresented: $showsEvent) { EventSheet(game: game).presentationSizing(.form) }
         .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
+        .fullScreenCover(isPresented: Binding(get: { game.showsParcours }, set: { game.showsParcours = $0 })) { ParcoursView(game: game) }
         .confirmationDialog("Was soll hier wachsen?", isPresented: Binding(get: { game.plantingSlot != nil }, set: { if !$0 { game.plantingSlot = nil } }),
                             titleVisibility: .visible) {
             ForEach(GardenCrop.all) { kind in
@@ -326,6 +327,7 @@ struct GardenView: View {
         HStack(spacing: 8) {
             Menu {
                 Button { showsMap = true } label: { Label("Dorfkarte Mümmelhausen", systemImage: "map.fill") }
+                Button { game.showsParcours = true } label: { Label("Kaninhop-Parcours", systemImage: "figure.run") }
                 Button { showsEvent = true } label: { Label(game.activeEvent.map { "Fest: \($0.title)" } ?? "Feste im Jahr", systemImage: "party.popper.fill") }
                 if game.save.guideHidden == true, (game.save.guide ?? 0) < GuideStep.allCases.count {
                     Button { game.hideGuide(false) } label: { Label("Erste Schritte einblenden", systemImage: "signpost.right.fill") }
@@ -752,7 +754,7 @@ private struct RabbitCard: View {
                     StatusTag(rabbit: rabbit)
                 }
                 Text(compact ? rabbit.look.description
-                     : "\(rabbit.look.description) · \(rabbit.personality.title)")
+                     : "\(rabbit.look.description) · \(rabbit.personality.title)\(rabbit.sportValue >= 1 ? " · Kaninhop \(Int(rabbit.sportValue)) %" : "")")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if !rabbit.isVisitor {
                     HStack(spacing: 2) {

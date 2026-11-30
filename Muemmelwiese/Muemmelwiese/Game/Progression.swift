@@ -72,6 +72,7 @@ extension DecorKind {
         case .snackball, .kartonburg: 2
         case .buddelkiste: 3
         case .holzbruecke: 4
+        case .huerde: 3
         case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 1
         }
     }
