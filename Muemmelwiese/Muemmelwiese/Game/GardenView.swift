@@ -105,6 +105,16 @@ struct GardenView: View {
         .sheet(isPresented: $showsEvent) { EventSheet(game: game).presentationSizing(.form) }
         .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
+        .confirmationDialog("Was soll hier wachsen?", isPresented: Binding(get: { game.plantingSlot != nil }, set: { if !$0 { game.plantingSlot = nil } }),
+                            titleVisibility: .visible) {
+            ForEach(GardenCrop.all) { kind in
+                Button(GardenCrop.note(kind)) { if let slot = game.plantingSlot { game.plant(kind, in: slot) } }
+            }
+            Button("Abbrechen", role: .cancel) { game.plantingSlot = nil }
+        } message: {
+            Text(game.season == .winter ? "Im Winter wächst draußen nichts – mit Wintergarten langsam. Gießen verdoppelt das Tempo, Schnecken bitte umsetzen."
+                 : "Gießen verdoppelt das Tempo und bringt eine Extra-Ernte. Bei Regen und nachts kommen Schnecken – antippen zum Umsetzen.")
+        }
         .sheet(item: Binding(get: { game.photoResult }, set: { game.photoResult = $0 })) { photo in
             PhotoSheet(game: game, photo: photo).presentationSizing(.form)
         }

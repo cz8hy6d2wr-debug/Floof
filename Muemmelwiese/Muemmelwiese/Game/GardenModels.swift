@@ -958,7 +958,45 @@ struct CarrotSlot: Codable, Hashable {
     var planted: Date?
     var wateredUntil: Date?
     var growth: Double = 0
+    /// Was hier wächst (nil = Möhre, wie in älteren Spielständen)
+    var crop: GardenFoodKind?
+    /// Eine Schnecke knabbert gerade daran
+    var snail: Bool?
     var isReady: Bool { planted != nil && growth >= 1 }
+    var cropKind: GardenFoodKind { crop ?? .moehre }
+}
+
+/// Was man im Beet anpflanzen kann
+enum GardenCrop {
+    static let all: [GardenFoodKind] = [.moehre, .petersilie, .dill, .basilikum, .pfefferminze, .kamille]
+
+    /// Wachstumszeit in Sekunden (ohne Gießen)
+    static func growTime(_ k: GardenFoodKind) -> Double {
+        switch k {
+        case .moehre: 600
+        case .petersilie: 480
+        case .dill: 540
+        case .basilikum: 720
+        case .pfefferminze: 600
+        case .kamille: 900
+        default: 600
+        }
+    }
+
+    /// Ernte (gegossen gibt es eins mehr)
+    static func harvest(_ k: GardenFoodKind) -> Int { k == .moehre ? 1 : 2 }
+
+    static func note(_ k: GardenFoodKind) -> String {
+        switch k {
+        case .moehre: "Möhre – das Lieblingsleckerli"
+        case .petersilie: "Petersilie – wächst am schnellsten"
+        case .dill: "Dill – mögen fast alle"
+        case .basilikum: "Basilikum – liebt Sonne, im Sommer schneller"
+        case .pfefferminze: "Pfefferminze – hilft bei Bauchweh"
+        case .kamille: "Kamille – braucht Zeit, beruhigt"
+        default: k.title
+        }
+    }
 }
 
 struct GardenInventory: Codable, Hashable {
@@ -1023,7 +1061,7 @@ struct GardenSave: Codable {
     var wet: [Double] = Array(repeating: 0, count: cols * rows)
     var flowers: [GardenFlower] = []
     var foods: [GardenFood] = []
-    var bed: [CarrotSlot] = Array(repeating: CarrotSlot(), count: 3)
+    var bed: [CarrotSlot] = Array(repeating: CarrotSlot(), count: 6)
     var inventory = GardenInventory()
     var decor: [GardenDecor] = []
     /// Gekaufte, noch nicht aufgestellte Deko.

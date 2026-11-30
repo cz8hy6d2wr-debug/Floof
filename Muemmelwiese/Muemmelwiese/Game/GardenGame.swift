@@ -111,6 +111,8 @@ final class GardenGame {
     var placing: DecorKind?
     /// Blick ins Innengehege
     var showsIndoorRoom = false
+    /// Leerer Beetplatz, für den gerade etwas ausgesucht wird
+    var plantingSlot: Int?
     /// Wie viele Vollbild-Räume (Dorf, Pflegeraum, Innengehege) offen sind – solange ruht das Wiesen-Bild.
     var coverDepth = 0
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
@@ -201,6 +203,8 @@ final class GardenGame {
             fixedHour = GardenDemo.screen == "night" || GardenDemo.screen == "landhaus-nacht" ? 22.5 : 10.5
         } else if let loaded = Self.loadFromDisk() {
             save = loaded
+            // ältere Spielstände hatten drei Beetplätze
+            while save.bed.count < 6 { save.bed.append(CarrotSlot()) }
         } else {
             save = Self.freshSave()
         }
@@ -244,7 +248,7 @@ final class GardenGame {
 
     static let hutch = CGPoint(x: 0.14, y: 0.02)
     static let bedRect = CGRect(x: 0.64, y: 0.0, width: 0.31, height: 0.11)
-    static func slotCenter(_ i: Int) -> CGPoint { CGPoint(x: 0.69 + Double(i) * 0.105, y: 0.06) }
+    static func slotCenter(_ i: Int) -> CGPoint { CGPoint(x: 0.69 + Double(i % 3) * 0.105, y: i < 3 ? 0.032 : 0.082) }
 
     func cellIndex(_ x: Double, _ y: Double) -> Int {
         let i = min(GardenSave.cols - 1, max(0, Int(x * Double(GardenSave.cols))))
@@ -542,9 +546,23 @@ final class GardenGame {
 
     private func updateBed(_ dt: Double) {
         let now = Date.now
+        // Jahreszeit: im Winter wächst draußen nichts – mit Wintergarten langsam weiter
+        let warmGarden = stage(.wintergarten) > 0 || save.home.hasConservatory
+        let seasonRate: Double = season == .winter ? (warmGarden ? 0.5 : 0) : (season == .herbst ? 0.8 : 1)
         for i in save.bed.indices where save.bed[i].planted != nil && save.bed[i].growth < 1 {
+            let crop = save.bed[i].cropKind
+            // Schnecken kommen bei Regen und nachts – sie fressen, bis man sie umsetzt
+            if save.bed[i].snail == true {
+                save.bed[i].growth = max(0, save.bed[i].growth - dt / 900)
+                continue
+            }
+            if (rainAmount > 0.5 || isNight), season != .winter, Double.random(in: 0...1) < dt / 400 {
+                save.bed[i].snail = true
+                continue
+            }
             let watered = (save.bed[i].wateredUntil ?? .distantPast) > now || rainAmount > 0.5
-            save.bed[i].growth = min(1, save.bed[i].growth + dt / 600 * (watered ? 2 : 1))
+            let sunny = crop == .basilikum && season == .sommer ? 1.3 : 1
+            save.bed[i].growth = min(1, save.bed[i].growth + dt / GardenCrop.growTime(crop) * (watered ? 2 : 1) * seasonRate * sunny)
             if save.bed[i].growth >= 1 {
                 let p = screen(Self.slotCenter(i).x, Self.slotCenter(i).y)
                 burst(.sparkle, at: p, count: 6, color: .yellow)
@@ -1522,23 +1540,28 @@ final class GardenGame {
             let c = Self.slotCenter(i)
             let sp = screen(c.x, c.y)
             guard hypot(sp.x - p.x, sp.y - p.y) < 30 * unit else { continue }
-            if save.bed[i].planted == nil {
-                save.bed[i] = CarrotSlot(planted: .now, wateredUntil: nil, growth: 0)
-                burst(.clip, at: sp, count: 6, color: Color(hex: 0x7A5230))
-                floatLabel("Gesät", at: sp)
+            if save.bed[i].snail == true {
+                save.bed[i].snail = nil
+                burst(.petal, at: sp, count: 5, color: Color(hex: 0xB89A6A))
+                floatLabel("Schnecke umgesetzt", at: sp)
+            } else if save.bed[i].planted == nil {
+                plantingSlot = i          // Auswahl, was gepflanzt wird
             } else if save.bed[i].isReady {
-                let bonus = (save.bed[i].wateredUntil != nil) ? 2 : 1
+                let crop = save.bed[i].cropKind
+                let n = GardenCrop.harvest(crop) + ((save.bed[i].wateredUntil != nil) ? 1 : 0)
                 save.bed[i] = CarrotSlot()
-                inventory.moehre += bonus
+                inventory[crop] += n
                 inventory.sterne += 2
-                track(.ernten, bonus)
+                track(.ernten, n)
                 gainXP(4)
-                floatLabel("+\(bonus) Möhre", at: sp)
-                burst(.sparkle, at: sp, count: 8, color: .orange)
+                floatLabel("+\(n) \(crop.title)", at: sp)
+                burst(.sparkle, at: sp, count: 8, color: crop.tint)
                 notify.notificationOccurred(.success)
+            } else if season == .winter && !(stage(.wintergarten) > 0 || save.home.hasConservatory) {
+                floatLabel("Winterruhe – wächst erst im Frühling", at: sp)
             } else {
-                let left = Int(((1 - save.bed[i].growth) * 10).rounded(.up))
-                floatLabel("noch ca. \(left) Min.", at: sp)
+                let rest = (1 - save.bed[i].growth) * GardenCrop.growTime(save.bed[i].cropKind) / 60
+                floatLabel("noch ca. \(max(1, Int(rest.rounded(.up)))) Min.", at: sp)
             }
             light.impactOccurred()
             return
@@ -1946,6 +1969,19 @@ final class GardenGame {
     }
 
     /// Futter direkt vor das gewählte Kaninchen legen.
+    /// Im Beet etwas anpflanzen
+    func plant(_ kind: GardenFoodKind, in slot: Int) {
+        guard save.bed.indices.contains(slot), save.bed[slot].planted == nil else { return }
+        save.bed[slot] = CarrotSlot(planted: .now, wateredUntil: nil, growth: 0, crop: kind)
+        let c = Self.slotCenter(slot)
+        let sp = screen(c.x, c.y)
+        burst(.clip, at: sp, count: 6, color: Color(hex: 0x7A5230))
+        floatLabel("\(kind.title) gesät", at: sp)
+        light.impactOccurred()
+        plantingSlot = nil
+        hudTick &+= 1
+    }
+
     func feed(_ id: UUID, kind: GardenFoodKind) {
         guard let r = save.rabbits.first(where: { $0.id == id }) else { return }
         let a = actors[id] ?? RabbitActor()
@@ -2049,8 +2085,8 @@ final class GardenGame {
             save.grass[k] = min(1, save.grass[k] + t / 720 * (1 + save.wet[k]) * season.growth * (snowCover > 0.5 ? 0 : 1))
             save.wet[k] = max(0, save.wet[k] - t / 300)
         }
-        for i in save.bed.indices where save.bed[i].planted != nil {
-            save.bed[i].growth = min(1, save.bed[i].growth + t / 600)
+        for i in save.bed.indices where save.bed[i].planted != nil && season != .winter {
+            save.bed[i].growth = min(1, save.bed[i].growth + t / GardenCrop.growTime(save.bed[i].cropKind))
         }
         let lawn = save.grass.reduce(0, +) / Double(save.grass.count)
         let foodValue = save.foods.reduce(0) { $0 + $1.kind.nourishment * $1.amount }
@@ -2306,7 +2342,9 @@ final class GardenGame {
         s.home = .cottage
         s.ownedHomes = [.holzstall, .cottage]
         s.foods = [GardenFood(kind: .moehre, x: 0.4, y: 0.68)]
-        s.bed = [CarrotSlot(planted: .now, growth: 1), CarrotSlot(planted: .now, growth: 0.5), CarrotSlot()]
+        s.bed = [CarrotSlot(planted: .now, growth: 1), CarrotSlot(planted: .now, growth: 0.5), CarrotSlot(),
+                 CarrotSlot(planted: .now, growth: 0.7, crop: .petersilie), CarrotSlot(planted: .now, growth: 1, crop: .dill),
+                 CarrotSlot(planted: .now, growth: 0.35, crop: .basilikum, snail: true)]
         s.tutorialStep = 3
         s.metRarities = [14, 6, 2, 2]
         s.discoveredFurs = [.wildfarben, .weiss, .sand, .kirsch, .nacht, .grau, .schoko]

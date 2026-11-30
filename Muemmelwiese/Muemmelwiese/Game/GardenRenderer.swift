@@ -1112,6 +1112,33 @@ enum GardenRenderer {
                 continue
             }
             let g = CGFloat(slot.growth)
+            if slot.cropKind != .moehre {
+                // Kräuterbüschel, wächst mit
+                let style: HerbStyle = slot.cropKind == .dill || slot.cropKind == .kamille ? .feathery : .round
+                let leafC: Color = switch slot.cropKind {
+                case .petersilie: Color(hex: 0x2F8F3A)
+                case .basilikum: Color(hex: 0x3E8E3A)
+                case .pfefferminze: Color(hex: 0x3FAF7A)
+                case .dill: Color(hex: 0x6BA84F)
+                default: Color(hex: 0x7FA34A)
+                }
+                let flower: Color? = slot.cropKind == .kamille && g > 0.6 ? .white : nil
+                ctx.drawLayer { l in
+                    l.translateBy(x: p.x, y: p.y)
+                    let k = (0.35 + 0.75 * g) * s * 1.4
+                    l.scaleBy(x: k, y: k)
+                    l.rotate(by: .radians(sin(time * 1.6 + Double(i)) * 0.05))
+                    herbBunch(&l, seed: i * 17 + 3, leaf: leafC, style: style, flower: flower)
+                }
+                if slot.isReady {
+                    let pulse = 0.5 + 0.5 * sin(time * 4)
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - 22 * s, y: p.y - 26 * s, width: 44 * s, height: 30 * s)),
+                             with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE38A).opacity(0.35 * pulse), .clear]),
+                                                   center: CGPoint(x: p.x, y: p.y - 12 * s), startRadius: 1, endRadius: 24 * s))
+                }
+                if slot.snail == true { drawSnail(&ctx, at: CGPoint(x: p.x + 8 * s, y: p.y - 2 * s), s: s, time: time) }
+                continue
+            }
             let leafH = (6 + 22 * g) * s
             let sway = CGFloat(sin(time * 2 + Double(i))) * 2 * s
             for l in -1...1 {
@@ -1121,6 +1148,7 @@ enum GardenRenderer {
                                   control: CGPoint(x: p.x + CGFloat(l) * 2 * s, y: p.y - leafH * 0.6))
                 ctx.stroke(leaf, with: .color(Color(hex: 0x4F9A3A)), style: StrokeStyle(lineWidth: 3 * s, lineCap: .round))
             }
+            if slot.snail == true { drawSnail(&ctx, at: CGPoint(x: p.x + 9 * s, y: p.y - 2 * s), s: s, time: time) }
             if slot.isReady {
                 var top = Path()
                 top.addEllipse(in: CGRect(x: p.x - 7 * s, y: p.y - 4 * s, width: 14 * s, height: 9 * s))
@@ -1131,6 +1159,32 @@ enum GardenRenderer {
                                                center: CGPoint(x: p.x, y: p.y - 8 * s), startRadius: 1, endRadius: 24 * s))
             }
         }
+    }
+
+    /// Kleine Schnecke mit Spiralhaus, die langsam schaukelt
+    static func drawSnail(_ ctx: inout GraphicsContext, at p: CGPoint, s: CGFloat, time: Double) {
+        let wob = CGFloat(sin(time * 2)) * 0.6 * s
+        var body = Path()
+        body.move(to: CGPoint(x: p.x - 9 * s, y: p.y))
+        body.addQuadCurve(to: CGPoint(x: p.x + 9 * s + wob, y: p.y), control: CGPoint(x: p.x, y: p.y - 3 * s))
+        body.addLine(to: CGPoint(x: p.x + 9 * s + wob, y: p.y + 1.6 * s))
+        body.addLine(to: CGPoint(x: p.x - 9 * s, y: p.y + 1.6 * s))
+        body.closeSubpath()
+        ctx.fill(body, with: .color(Color(hex: 0xC7B08A)))
+        var horns = Path()
+        horns.move(to: CGPoint(x: p.x + 8 * s + wob, y: p.y - 1 * s)); horns.addLine(to: CGPoint(x: p.x + 10 * s + wob, y: p.y - 5 * s))
+        horns.move(to: CGPoint(x: p.x + 7 * s + wob, y: p.y - 1 * s)); horns.addLine(to: CGPoint(x: p.x + 7.5 * s + wob, y: p.y - 5.5 * s))
+        ctx.stroke(horns, with: .color(Color(hex: 0x9C8762)), lineWidth: 0.8 * s)
+        let shell = CGRect(x: p.x - 7 * s, y: p.y - 9 * s, width: 10 * s, height: 10 * s)
+        ctx.fill(Path(ellipseIn: shell), with: .radialGradient(Gradient(colors: [Color(hex: 0xD9A35A), Color(hex: 0x8A5A2A)]),
+                                                                 center: CGPoint(x: shell.midX - 1.5 * s, y: shell.midY - 1.5 * s), startRadius: 0, endRadius: 6 * s))
+        var spiral = Path()
+        for t in stride(from: 0.0, to: 4 * .pi, by: 0.3) {
+            let r = CGFloat(t) / CGFloat(4 * Double.pi) * 4.2 * s
+            let pt = CGPoint(x: shell.midX + CGFloat(cos(t)) * r, y: shell.midY + CGFloat(sin(t)) * r)
+            if t == 0 { spiral.move(to: pt) } else { spiral.addLine(to: pt) }
+        }
+        ctx.stroke(spiral, with: .color(Color(hex: 0x5E3A1A).opacity(0.7)), lineWidth: 0.7 * s)
     }
 
     // MARK: - Futter & Blumen
