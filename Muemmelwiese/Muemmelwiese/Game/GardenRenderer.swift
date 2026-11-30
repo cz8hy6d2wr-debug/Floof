@@ -411,7 +411,8 @@ enum GardenRenderer {
             let poplar = kind < 0.26
             let crownW = poplar ? w * 0.45 : w
             let crownH = poplar ? h * 1.05 : h * 0.72
-            let trunkTop = base - h * (poplar ? 0.2 : 0.34)
+            let bare = season == .winter
+            let trunkTop = base - h * (bare ? 0.82 : (poplar ? 0.2 : 0.34))
             // Stamm mit Rinde (links Licht, rechts Schatten)
             var trunk = Path()
             trunk.move(to: CGPoint(x: x - 2.4 * unit, y: base)); trunk.addLine(to: CGPoint(x: x - 1.3 * unit, y: trunkTop))
@@ -420,15 +421,17 @@ enum GardenRenderer {
             l.fill(trunk, with: .linearGradient(Gradient(colors: [barkLit, barkDark]), startPoint: CGPoint(x: x - 2.4 * unit, y: 0), endPoint: CGPoint(x: x + 2.4 * unit, y: 0)))
             // Äste in die Krone
             var branches = Path()
-            let nb = season == .winter ? 7 : 4
+            let nb = bare ? 10 : 4
             for j in 0..<nb {
                 let side: CGFloat = j % 2 == 0 ? -1 : 1
-                let sy = trunkTop + CGFloat(j) * 2 * unit
-                let ex = x + side * crownW * (0.35 + hash(k, j, 64) * 0.4)
-                let ey = trunkTop - crownH * (0.25 + hash(k, j, 65) * 0.45)
+                // kahl: Äste wachsen entlang des ganzen Stamms schräg nach oben, außen kürzer
+                let sy = bare ? base - h * (0.3 + 0.5 * CGFloat(j) / CGFloat(nb)) : trunkTop + CGFloat(j) * 2 * unit
+                let reach = bare ? (1 - 0.6 * CGFloat(j) / CGFloat(nb)) * (poplar ? 0.35 : 1) : 1
+                let ex = x + side * crownW * (0.35 + hash(k, j, 64) * 0.4) * reach
+                let ey = bare ? sy - h * (0.12 + hash(k, j, 65) * 0.2) : trunkTop - crownH * (0.25 + hash(k, j, 65) * 0.45)
                 branches.move(to: CGPoint(x: x, y: sy))
                 branches.addQuadCurve(to: CGPoint(x: ex, y: ey), control: CGPoint(x: x + side * crownW * 0.12, y: (sy + ey) / 2))
-                if season == .winter {
+                if bare {
                     // feine Zweige
                     for t in 0..<3 {
                         let fx = x + (ex - x) * (0.5 + CGFloat(t) * 0.2), fy = sy + (ey - sy) * (0.5 + CGFloat(t) * 0.2)
@@ -437,8 +440,8 @@ enum GardenRenderer {
                     }
                 }
             }
-            l.stroke(branches, with: .color(barkDark), style: StrokeStyle(lineWidth: (season == .winter ? 1.1 : 1.6) * unit, lineCap: .round))
-            if season == .winter && !poplar {
+            l.stroke(branches, with: .color(barkDark.opacity(bare ? 0.85 : 1)), style: StrokeStyle(lineWidth: (bare ? 0.9 : 1.6) * unit, lineCap: .round))
+            if bare {
                 // ein paar letzte vertrocknete Blätter
                 var rest = Path()
                 for j in 0..<(detailed ? 18 : 6) {
