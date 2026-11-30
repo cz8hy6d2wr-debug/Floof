@@ -93,7 +93,7 @@ struct TownMapView: View {
                     HStack(spacing: 6) {
                         Image(systemName: place.symbol).foregroundStyle(place.tint)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(place.title).font(.caption.weight(.bold)).lineLimit(1)
+                            Text(place.title).font(.caption.weight(.semibold)).lineLimit(1)
                             Text(badge(for: place) ?? place.subtitle)
                                 .font(.caption2.weight(badge(for: place) == nil ? .regular : .bold))
                                 .foregroundStyle(badge(for: place) == nil ? Color.secondary : place.tint)
@@ -108,7 +108,7 @@ struct TownMapView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(.white.opacity(0.55)).interactive(), in: .capsule)
+                .linen(in: .capsule)
                 .position(x: place.position.x * size.width, y: place.position.y * size.height + 42 * scaleUnit)
                 .accessibilityLabel("\(place.title), \(place.subtitle)")
             }
@@ -117,10 +117,10 @@ struct TownMapView: View {
                 HStack(spacing: 10) {
                     Button { dismiss() } label: {
                         Label("Zur Station", systemImage: "chevron.left").font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14).frame(height: 40)
+                            .padding(.horizontal, 16).frame(height: 40)
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .linen(in: .capsule)
                     Spacer()
                     VStack(alignment: .trailing, spacing: 0) {
                         Text("Mümmelhausen").font(MTheme.title(20))
@@ -128,12 +128,12 @@ struct TownMapView: View {
                             Label("\(game.inventory.sterne)", systemImage: "star.fill").foregroundStyle(MTheme.star)
                             if let t = game.temperature { Text("\(Int(t.rounded()))°") }
                         }
-                        .font(.caption.weight(.bold))
+                        .font(.caption.weight(.semibold))
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 6)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .padding(.horizontal, 16).padding(.vertical, 6)
+                    .linen(in: .rect(cornerRadius: 18))
                 }
-                .padding(.horizontal, 22).padding(.top, 8)
+                .padding(.horizontal, 24).padding(.top, 8)
                 Spacer()
             }
         }
@@ -167,7 +167,7 @@ struct TownMapView: View {
     private func badge(for place: TownLocation) -> String? {
         let _ = game.hudTick
         switch place {
-        case .edith: return game.edithGiftReady ? "Geschenk wartet!" : nil
+        case .edith: return game.edithGiftReady ? "Geschenk wartet" : nil
         case .feld: return Date.now >= game.forageReadyAt ? "Sammeln möglich" : nil
         case .markt: return game.marketReady && !game.stationResidents.isEmpty ? "Stand aufbauen" : nil
         case .tierarzt:
@@ -193,7 +193,7 @@ struct VetSheet: View {
                     HStack(spacing: 14) {
                         Image(systemName: "stethoscope").font(.largeTitle).foregroundStyle(TownLocation.tierarzt.tint)
                             .frame(width: 64, height: 64).background(TownLocation.tierarzt.tint.opacity(0.12), in: .circle)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text("Praxis \(GardenGame.vetName)").font(.headline)
                             Text("„Kommen Sie rein! Impfungen, Zähne, Ohren – wir kümmern uns um alles.“")
                                 .font(.subheadline).foregroundStyle(.secondary)
@@ -204,7 +204,7 @@ struct VetSheet: View {
                     ForEach(game.save.rabbits) { r in
                         HStack(spacing: 12) {
                             RabbitPortrait(look: r.look, size: 46)
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text(r.isVisitor ? "Neuankömmling" : r.name).font(.subheadline.weight(.semibold))
                                 HStack(spacing: 6) {
                                     Label(r.vaccinated == true ? "geimpft" : "nicht geimpft",
@@ -273,7 +273,7 @@ struct EdithSheet: View {
                 }
                 Section {
                     if let gift {
-                        Label("Edith hat dir \(gift) mitgegeben 💛", systemImage: "gift.fill").foregroundStyle(MTheme.leaf)
+                        Label("Edith hat dir \(gift) mitgegeben", systemImage: "gift.fill").foregroundStyle(MTheme.leaf)
                     } else if game.edithGiftReady {
                         Button {
                             gift = game.claimEdithGift()
@@ -313,7 +313,7 @@ struct ForageSheet: View {
                     if let result {
                         Label("Gefunden: " + result.found.joined(separator: ", "), systemImage: "basket.fill").foregroundStyle(MTheme.leaf)
                         if result.rabbit {
-                            Label("Ein Fundtier saß im Gebüsch! Es wartet jetzt auf deiner Wiese.", systemImage: "hare.fill")
+                            Label("Ein Fundtier saß im Gebüsch. Es wartet jetzt auf deiner Wiese.", systemImage: "hare.fill")
                                 .foregroundStyle(MTheme.carrot).font(.subheadline.weight(.semibold))
                         }
                     } else if Date.now >= game.forageReadyAt {
@@ -354,7 +354,7 @@ struct MarketSheet: View {
                 }
                 Section {
                     if let added {
-                        Label(added > 0 ? "\(added) neue Interessenten und viele neue Follower! 💌" : "Heute war leider niemand Passendes da.",
+                        Label(added > 0 ? "\(added) neue Interessenten und viele neue Follower" : "Heute war leider niemand Passendes da.",
                               systemImage: "envelope.fill")
                             .foregroundStyle(added > 0 ? MTheme.leaf : .secondary)
                     } else if game.stationResidents.isEmpty {

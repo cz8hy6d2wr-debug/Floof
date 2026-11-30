@@ -59,9 +59,9 @@ enum GardenEvent: String, Codable, CaseIterable, Identifiable {
     /// Kurzer, ehrlicher Hinweis zum Fest – für echte Kaninchen.
     var message: String {
         switch self {
-        case .ostern: "Frohe Ostern! Im Gras sind bunte Eier versteckt. Übrigens: Kaninchen sind kein Ostergeschenk – nach Ostern landen viele im Tierheim. Gut, dass es deine Station gibt."
-        case .kuerbisfest: "Kürbisfest! Auf der Wiese liegen kleine Kürbisse. Echte Kaninchen dürfen nur wenig Kürbis naschen – und Feuerwerk oder Lärm macht ihnen Angst."
-        case .weihnachten: "Advent, Advent! Öffne jeden Tag ein Türchen und sammle Plätzchen auf der Wiese. Und denk dran: Ein Kaninchen ist ein Familienmitglied, kein Geschenk unterm Baum."
+        case .ostern: "Frohe Ostern. Im Gras sind bunte Eier versteckt. Übrigens: Kaninchen sind kein Ostergeschenk – nach Ostern landen viele im Tierheim. Gut, dass es deine Station gibt."
+        case .kuerbisfest: "Kürbisfest. Auf der Wiese liegen kleine Kürbisse. Echte Kaninchen dürfen nur wenig Kürbis naschen – und Feuerwerk oder Lärm macht ihnen Angst."
+        case .weihnachten: "Advent, Advent. Öffne jeden Tag ein Türchen und sammle Plätzchen auf der Wiese. Und denk dran: Ein Kaninchen ist ein Familienmitglied, kein Geschenk unterm Baum."
         }
     }
 
@@ -126,8 +126,8 @@ struct AdventGift {
 
     static func forDay(_ day: Int) -> AdventGift {
         switch day {
-        case 24: return AdventGift(food: .moehre, amount: 5, stars: 100, text: "Frohe Weihnachten! 100 ★ und 5 Möhren")
-        case 6: return AdventGift(food: .apfelchips, amount: 4, stars: 20, text: "Nikolaus! 4 Apfelchips und 20 ★")
+        case 24: return AdventGift(food: .moehre, amount: 5, stars: 100, text: "Frohe Weihnachten: 100 ★ und 5 Möhren")
+        case 6: return AdventGift(food: .apfelchips, amount: 4, stars: 20, text: "Nikolaus: 4 Apfelchips und 20 ★")
         case 12, 18: return AdventGift(food: nil, amount: 0, stars: 40, text: "40 ★")
         default:
             let foods: [GardenFoodKind] = [.heu, .zweige, .kraeuter, .petersilie, .timothyKissen, .dill, .kamille, .knabberrolle, .basilikum, .melisse]
@@ -184,7 +184,7 @@ extension GardenGame {
         track(.sammeln, n)
         gainXP(2)
         burst(.confetti, at: p, count: golden ? 30 : 12, color: event.tint)
-        floatLabel(golden ? "Goldenes \(event.tokenSingular)! +3" : "+1 \(event.tokenSingular)", at: p)
+        floatLabel(golden ? "Goldenes \(event.tokenSingular) +3" : "+1 \(event.tokenSingular)", at: p)
         if golden { notify.notificationOccurred(.success) }
         hudTick &+= 1
     }
@@ -199,7 +199,7 @@ extension GardenGame {
         save.decorStock[kind.rawValue] = save.stock(kind) + 1
         tool = .gestalten
         notify.notificationOccurred(.success)
-        showBanner("\(kind.title) gekauft – stell es mit „Gestalten“ auf!", symbol: kind.symbol, duration: 4)
+        showBanner("\(kind.title) gekauft – stell es mit „Gestalten“ auf", symbol: kind.symbol, duration: 4)
         hudTick &+= 1
         persist()
     }
@@ -236,7 +236,7 @@ extension GardenGame {
         if let f = gift.food { inventory[f] += gift.amount }
         inventory.sterne += gift.stars
         notify.notificationOccurred(.success)
-        showBanner("Türchen \(day): \(gift.text) 🎄", symbol: "gift.fill", duration: 4)
+        showBanner("Türchen \(day): \(gift.text)", symbol: "gift.fill", duration: 4)
         hudTick &+= 1
         persist()
     }
@@ -262,7 +262,7 @@ struct EventSheet: View {
                             EventTokenPortrait(event: event, size: 56)
                                 .background(event.tint.opacity(0.15), in: .rect(cornerRadius: 16))
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("\(game.eventTokens(event)) \(event.token)").font(.title3.weight(.bold))
+                                Text("\(game.eventTokens(event)) \(event.token)").font(.title3.weight(.semibold))
                                 Text("Tippe sie auf der Wiese an. Manche sind golden und zählen dreifach.")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
@@ -283,9 +283,9 @@ struct EventSheet: View {
                                             RoundedRectangle(cornerRadius: 10)
                                                 .fill(opened ? Color(hex: 0xF3E6CF) : (ready ? Color(hex: 0xC8343A) : Color(hex: 0x6E2A2E).opacity(0.55)))
                                             if opened {
-                                                Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(Color(hex: 0x8A6A44))
+                                                Image(systemName: "checkmark").font(.caption.weight(.semibold)).foregroundStyle(Color(hex: 0x8A6A44))
                                             } else {
-                                                Text("\(day)").font(.headline.weight(.heavy)).foregroundStyle(.white)
+                                                Text("\(day)").font(.headline.weight(.semibold)).foregroundStyle(.white)
                                             }
                                         }
                                         .frame(height: 44)

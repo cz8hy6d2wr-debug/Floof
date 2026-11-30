@@ -175,7 +175,7 @@ struct GardenView: View {
                         .frame(width: 70)
                         .frame(maxHeight: .infinity, alignment: .center)
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 12)
             } else {
                 VStack(spacing: 10) {
@@ -187,7 +187,7 @@ struct GardenView: View {
                     panels
                     toolbar(vertical: false)
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 12)
                 .frame(maxWidth: 560)
             }
@@ -216,7 +216,7 @@ struct GardenView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, 10).frame(height: 36)
-        .glassEffect(.regular, in: .capsule)
+        .linen(in: .capsule)
         .accessibilityElement(children: .combine)
     }
 
@@ -228,22 +228,22 @@ struct GardenView: View {
                 LevelBadge(level: game.level, progress: Double(game.xp) / Double(max(game.xpForNext, 1)))
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .linen(in: .circle)
             weatherChip
             Spacer(minLength: 0)
             if let event = game.activeEvent {
                 Button { showsEvent = true } label: {
                     HStack(spacing: 4) {
                         EventTokenPortrait(event: event, size: 22)
-                        Text("\(game.eventTokens(event))").font(.caption.weight(.bold)).monospacedDigit()
+                        Text("\(game.eventTokens(event))").font(.caption.weight(.semibold)).monospacedDigit()
                     }
                     .padding(.horizontal, 8).frame(height: 36)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(event.tint.opacity(0.3)).interactive(), in: .capsule)
+                .linen(in: .capsule)
                 .overlay(alignment: .topTrailing) {
                     if game.adventDay.map({ !game.adventOpened($0) }) ?? false {
-                        Circle().fill(Color(hex: 0xC8343A)).frame(width: 9, height: 9).offset(x: 3, y: -3).allowsHitTesting(false)
+                        Circle().fill(MTheme.carrotDeep).frame(width: 8, height: 8).offset(x: 3, y: -3).allowsHitTesting(false)
                     }
                 }
                 .accessibilityLabel("\(event.title): \(game.eventTokens(event)) \(event.token)")
@@ -279,7 +279,7 @@ struct GardenView: View {
                 .font(.subheadline.weight(.semibold))
                 .multilineTextAlignment(.leading)
                 .padding(.horizontal, 16).padding(.vertical, 10)
-                .glassEffect(.regular.tint(.white.opacity(0.25)), in: .capsule)
+                .linen(in: .capsule)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .id(banner.id)
         }
@@ -345,11 +345,11 @@ struct GardenView: View {
                 Image(systemName: "line.3.horizontal").font(.headline).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .linen(in: .circle)
             .accessibilityLabel("Menü: Shop und Spielstand")
 
             Spacer(minLength: 0)
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
                     HStack(spacing: 2) {
                         Image(systemName: kind.symbol).foregroundStyle(kind.tint).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
@@ -367,18 +367,14 @@ struct GardenView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(game.inventory.sterne) Sterne")
             }
-            .font(.subheadline.weight(.heavy))
+            .font(.subheadline.weight(.semibold))
             .imageScale(.small)
             .foregroundStyle(Color(hex: 0x2A2118))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .padding(.horizontal, 14).frame(height: 44)
+            .padding(.horizontal, 16).frame(height: 44)
             // Heller, fester Grund: Zahlen und Symbole sind auch nachts und vor buntem Himmel gut lesbar.
-            .background {
-                Capsule().fill(Color(hex: 0xFBF6EC).opacity(0.95))
-                    .shadow(color: .black.opacity(0.22), radius: 6, y: 2)
-            }
-            .overlay { Capsule().strokeBorder(.white.opacity(0.6), lineWidth: 1) }
+            .linen(in: .capsule)
             .fixedSize()
             .layoutPriority(1)
             .animation(.snappy, value: game.inventory)
@@ -396,7 +392,7 @@ struct GardenView: View {
             Image(systemName: "map.fill").font(.headline).frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(MTheme.leaf.opacity(0.3)).interactive(), in: .circle)
+        .linen(in: .circle)
         .accessibilityLabel("Dorfkarte")
     }
 
@@ -410,8 +406,7 @@ struct GardenView: View {
                         .padding(.horizontal, 12).frame(height: 36)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(game.foodChoice == kind ? .regular.tint(kind.tint.opacity(0.55)).interactive() : .regular.interactive(),
-                             in: .capsule)
+                .linen(in: .capsule, active: game.foodChoice == kind)
             }
         }
         .padding(.horizontal, 2)
@@ -433,14 +428,14 @@ struct GardenView: View {
                     .font(.headline).foregroundStyle(ink)
                 Spacer(minLength: 0)
                 Label("\(game.cozy)", systemImage: "sparkles")
-                    .font(.footnote.weight(.bold)).foregroundStyle(MTheme.leaf)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(MTheme.leaf)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(MTheme.leaf.opacity(0.12), in: .capsule)
                     .accessibilityLabel("Gemütlichkeit \(game.cozy)")
                 Button { showsShop = true } label: {
                     Label("Deko kaufen", systemImage: "bag.fill").font(.footnote.weight(.semibold))
                 }
-                .buttonStyle(.borderedProminent).tint(MTheme.carrot).controlSize(.small)
+                .buttonStyle(.borderedProminent).tint(MTheme.carrotDeep).controlSize(.small)
             }
 
             // Auswahl oder Anleitung
@@ -449,7 +444,7 @@ struct GardenView: View {
                     DecorPortrait(kind: selected.kind, size: 44)
                         .background(Circle().fill(MTheme.leaf.opacity(0.12)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(selected.kind.title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                        Text(selected.kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(ink)
                         Text("Mit dem Finger ziehen, um es zu verschieben").font(.caption).foregroundStyle(ink.opacity(0.65))
                     }
                     Spacer(minLength: 0)
@@ -457,7 +452,7 @@ struct GardenView: View {
                         Label("Einpacken", systemImage: "shippingbox.fill").font(.footnote.weight(.semibold))
                     }
                     .buttonStyle(.bordered).tint(ink).controlSize(.small)
-                    Button { game.selectedDecorID = nil } label: { Image(systemName: "checkmark").font(.footnote.weight(.bold)) }
+                    Button { game.selectedDecorID = nil } label: { Image(systemName: "checkmark").font(.footnote.weight(.semibold)) }
                         .buttonStyle(.borderedProminent).tint(MTheme.leaf).controlSize(.small)
                         .accessibilityLabel("Fertig")
                 }
@@ -520,15 +515,15 @@ struct GardenView: View {
     }
 
     private func toolbar(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 5)) : AnyLayout(HStackLayout(spacing: 4))
-        return GlassEffectContainer(spacing: 4) {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return Group {
             layout {
                 // Mähen und Gießen teilen sich den Platz „Rasen“ (Umschalter darüber).
                 ForEach([GardenTool.hand, .buerste, .maeher, .futter, .foto, .gestalten]) { tool in
                     let isLawn = tool == .maeher
                     let active = isLawn ? (game.tool == .maeher || game.tool == .giesskanne) : game.tool == tool
                     Button { select(isLawn && active ? game.tool : tool) } label: {
-                        VStack(spacing: 3) {
+                        VStack(spacing: 4) {
                             Image(systemName: isLawn && game.tool == .giesskanne ? GardenTool.giesskanne.symbol : tool.symbol)
                                 .font(.system(size: 18, weight: .semibold))
                             // Beschriftung bleibt immer innerhalb der Form (schrumpft bei Bedarf)
@@ -540,13 +535,12 @@ struct GardenView: View {
                         }
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, minHeight: vertical ? 46 : 54)
-                        .clipShape(.rect(cornerRadius: 22))
-                        .foregroundStyle(active ? Color.white : Color.primary)
+                        .clipShape(.rect(cornerRadius: 16))
+                        .foregroundStyle(active ? Color.white : MTheme.ink)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(active ? .regular.tint(MTheme.carrot.opacity(0.85)).interactive() : .regular.interactive(),
-                                 in: .rect(cornerRadius: 22))
+                    .linen(in: .rect(cornerRadius: 16), active: active)
                     .accessibilityLabel(isLawn ? "Rasen" : tool.title)
                     .accessibilityAddTraits(active ? .isSelected : [])
                 }
@@ -560,11 +554,10 @@ struct GardenView: View {
                 Button { select(tool) } label: {
                     Label(tool.title, systemImage: tool.symbol)
                         .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 14).frame(height: 36)
+                        .padding(.horizontal, 16).frame(height: 36)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(game.tool == tool ? .regular.tint(MTheme.leaf.opacity(0.55)).interactive() : .regular.interactive(),
-                             in: .capsule)
+                .linen(in: .capsule, active: game.tool == tool)
             }
         }
     }
@@ -590,17 +583,19 @@ struct RarityBadge: View {
     let rarity: Rarity
 
     var body: some View {
-        Label(rarity.title, systemImage: rarity.symbol)
-            .font(.caption2.weight(.heavy))
-            .textCase(.uppercase)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(rarity.color.gradient, in: .capsule)
-            .overlay {
-                if rarity == .legendaer {
-                    Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1)
-                }
-            }
+        // Ruhiges Schild: Farbpunkt für die Stufe, Text in Tinte, nie umgebrochen
+        HStack(spacing: 4) {
+            Circle().fill(rarity.color).frame(width: 8, height: 8)
+            Text(rarity.title)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(MTheme.ink)
+        .lineLimit(1).fixedSize()
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(MTheme.linenRaised, in: .capsule)
+        .overlay {
+            if rarity == .legendaer { Capsule().stroke(rarity.color.opacity(0.7), lineWidth: 1) }
+        }
     }
 }
 
@@ -659,10 +654,10 @@ private struct RabbitCard: View {
             // Wichtigstes Bedürfnis oder Status
             Group {
                 if let need = game.needs(of: rabbit).first {
-                    Label { Text("\(Text(need.title).bold()) – \(need.how)") } icon: { Image(systemName: need.symbol) }
+                    Label { Text("\(Text(need.title).fontWeight(.semibold)) – \(need.how)") } icon: { Image(systemName: need.symbol) }
                         .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
                 } else {
-                    Label(rabbit.isReady ? "Vermittlungsbereit – zeig es auf Hoppelgram!" : "Alles bestens 💚",
+                    Label(rabbit.isReady ? "Vermittlungsbereit – zeig es auf Hoppelgram" : "Alles bestens",
                           systemImage: rabbit.isReady ? "house.and.flag.fill" : "checkmark.seal.fill")
                         .foregroundStyle(MTheme.leaf)
                 }
@@ -702,11 +697,11 @@ private struct RabbitCard: View {
             }
         }
         .padding(14)
-        .glassEffect(.regular.tint(.white.opacity(0.22)), in: .rect(cornerRadius: 26))
+        .linen(in: .rect(cornerRadius: 26))
         .fullScreenCover(isPresented: $showsCare) { CareRoomView(game: game, rabbitID: rabbit.id) }
         .confirmationDialog(rabbit.isKept ? "\(rabbit.name) wieder zur Vermittlung freigeben?" : "\(rabbit.name) für immer behalten?",
                             isPresented: $confirmKeep, titleVisibility: .visible) {
-            Button(rabbit.isKept ? "Zur Vermittlung freigeben" : "Für immer behalten 💛") { game.setKept(rabbit.id, !rabbit.isKept) }
+            Button(rabbit.isKept ? "Zur Vermittlung freigeben" : "Für immer behalten") { game.setKept(rabbit.id, !rabbit.isKept) }
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text(rabbit.isKept ? "Es zieht zurück in die Station und kann vermittelt werden."
@@ -723,7 +718,7 @@ private struct RabbitCard: View {
                 HStack(spacing: 6) {
                     Text(rabbit.isVisitor ? "Neuankömmling" : rabbit.name).font(MTheme.title(21)).lineLimit(1)
                     if !rabbit.isVisitor {
-                        Button(action: onRename) { Image(systemName: "pencil").font(.footnote.weight(.bold)) }
+                        Button(action: onRename) { Image(systemName: "pencil").font(.footnote.weight(.semibold)) }
                             .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Umbenennen")
                     }
                 }
@@ -741,7 +736,7 @@ private struct RabbitCard: View {
                                 .font(.caption2).foregroundStyle(Color(hex: 0xF27A9B))
                         }
                         if let partner = game.partnerName(of: rabbit) {
-                            Text("· 💞 \(partner)").font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F)).lineLimit(1)
+                            Text("· Partner: \(partner)").font(.caption2.weight(.semibold)).foregroundStyle(Color(hex: 0xE84A6F)).lineLimit(1)
                         }
                     }
                 }
@@ -755,7 +750,7 @@ private struct RabbitCard: View {
     }
 
     private var visitorHint: String {
-        if rabbit.rarity == .legendaer { return "Legendär – nur mit viel Geduld und Möhren zu gewinnen. Es bleibt nicht lange!" }
+        if rabbit.rarity == .legendaer { return "Legendär – nur mit viel Geduld und Möhren zu gewinnen. Es bleibt nicht lange." }
         if rabbit.rarity == .superSelten { return "Super selten – Möhren und Löwenzahn wirken am besten." }
         switch rabbit.personality {
         case .schuechtern: return "Schüchtern – leg Futter in die Nähe und warte ab."
@@ -784,22 +779,22 @@ private struct NeedTile: View {
 
     var body: some View {
         let tint = good ? MTheme.leaf : Color(hex: 0xE0782E)
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
+                Image(systemName: symbol).font(.caption2.weight(.semibold)).foregroundStyle(tint)
                 Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
-                if !good { Image(systemName: "exclamationmark").font(.caption2.weight(.heavy)).foregroundStyle(tint) }
+                if !good { Image(systemName: "exclamationmark").font(.caption2.weight(.semibold)).foregroundStyle(tint) }
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.black.opacity(0.08))
-                    Capsule().fill(tint.gradient).frame(width: max(5, g.size.width * min(max(value, 0), 1)))
+                    Capsule().fill(tint).frame(width: max(5, g.size.width * min(max(value, 0), 1)))
                 }
             }
             .frame(height: 6)
         }
-        .padding(.horizontal, 9).padding(.vertical, 8)
+        .padding(.horizontal, 8).padding(.vertical, 8)
         .background(.white.opacity(0.35), in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -815,7 +810,7 @@ private struct ActionTile: View {
     var badge: String? = nil
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             Image(systemName: symbol).font(.headline).foregroundStyle(tint)
             Text(title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
@@ -826,7 +821,7 @@ private struct ActionTile: View {
             }
         }
         .contentShape(.rect)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 16))
+        .linen(in: .rect(cornerRadius: 16))
         .accessibilityLabel(badge.map { "\(title), \($0)" } ?? title)
     }
 }
@@ -845,7 +840,7 @@ private struct StatBar: View {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.black.opacity(0.1))
-                    Capsule().fill(tint.gradient)
+                    Capsule().fill(tint)
                         .frame(width: max(6, proxy.size.width * value / 100))
                 }
             }
@@ -903,7 +898,7 @@ struct HomePortrait: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.5))
-            .foregroundStyle(tint.gradient)
+            .foregroundStyle(tint)
             .frame(width: size, height: size)
             .background(tint.opacity(0.15), in: .rect(cornerRadius: 16))
             .accessibilityHidden(true)
@@ -979,7 +974,7 @@ struct GardenShop: View {
                             Spacer()
                             Button("\(bundle.price) ★") { game.buyFood(kind) }
                                 .buttonStyle(.glassProminent)
-                                .tint(MTheme.star)
+                                .tint(MTheme.carrotDeep)
                                 .disabled(stars < bundle.price)
                         }
                     }
@@ -1004,7 +999,7 @@ struct GardenShop: View {
                             Spacer()
                             Button("\(bundle.price) ★") { game.buyFood(kind) }
                                 .buttonStyle(.glassProminent)
-                                .tint(MTheme.star)
+                                .tint(MTheme.carrotDeep)
                                 .disabled(stars < bundle.price)
                         }
                     }
@@ -1028,7 +1023,7 @@ struct GardenShop: View {
                                 .font(.title2).foregroundStyle(MTheme.leaf)
                                 .frame(width: 52, height: 52)
                                 .background(MTheme.leaf.opacity(0.12), in: .rect(cornerRadius: 14))
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(u.title).font(.headline)
                                     if u.maxLevel > 1 {
@@ -1051,10 +1046,10 @@ struct GardenShop: View {
                                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(MTheme.leaf)
                             } else if game.level < u.unlockLevel(for: next) {
                                 Label("Lv \(u.unlockLevel(for: next))", systemImage: "lock.fill")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             } else {
                                 Button("\(u.price(for: next)) ★") { game.build(u) }
-                                    .buttonStyle(.glassProminent).tint(MTheme.star)
+                                    .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                                     .disabled(stars < u.price(for: next))
                             }
                         }
@@ -1081,7 +1076,7 @@ struct GardenShop: View {
                                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(MTheme.leaf)
                             } else if !owned && game.level < style.unlockLevel {
                                 Label("Lv \(style.unlockLevel)", systemImage: "lock.fill")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             } else {
                                 Button(owned ? "Wählen" : "\(style.price) ★") { game.chooseHome(style) }
                                     .buttonStyle(.glassProminent)
@@ -1111,14 +1106,14 @@ struct GardenShop: View {
                             Spacer()
                             if game.level < kind.unlockLevel {
                                 Label("Lv \(kind.unlockLevel)", systemImage: "lock.fill")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             } else {
                                 Button("\(kind.price) ★") {
                                     game.buy(kind)
                                     dismiss()
                                 }
                                 .buttonStyle(.glassProminent)
-                                .tint(MTheme.star)
+                                .tint(MTheme.carrotDeep)
                                 .disabled(stars < kind.price || owned >= kind.limit)
                             }
                         }
@@ -1149,10 +1144,10 @@ private struct OddsRow: View {
             Text("Chance je Besuch").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 ForEach(Rarity.allCases) { rarity in
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         Image(systemName: rarity.symbol).foregroundStyle(rarity.color)
                         Text(odds[rarity.rawValue], format: .percent.precision(.fractionLength(rarity == .legendaer ? 1 : 0)))
-                            .font(.caption.weight(.bold)).monospacedDigit()
+                            .font(.caption.weight(.semibold)).monospacedDigit()
                         Text(rarity.title).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
@@ -1187,7 +1182,7 @@ private struct GardenAlbum: View {
                         HStack(spacing: 12) {
                             RabbitPortrait(look: rabbit.look, size: 52)
                                 .background(Circle().fill(rabbit.rarity.color.opacity(0.18)))
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     Text(rabbit.name).font(.headline)
                                     if rabbit.isKept {
@@ -1202,7 +1197,7 @@ private struct GardenAlbum: View {
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("\(Int(rabbit.friendship)) ♥").font(.subheadline.weight(.semibold))
+                            Text("\(Int(rabbit.friendship)) %").font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color(hex: 0xF27A9B))
                         }
                         .contentShape(.rect)
@@ -1223,7 +1218,7 @@ private struct GardenAlbum: View {
                         ProgressView(value: Double(game.combosFound), total: Double(next)) {
                             Text("Nächster Meilenstein: \(next) – Belohnung \(r.stars) ★").font(.caption)
                         }
-                        .tint(MTheme.star)
+                        .tint(MTheme.carrotDeep)
                     }
                 } header: {
                     Text("Sammelbuch")
@@ -1240,7 +1235,7 @@ private struct GardenAlbum: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("\(rec.name) · bei \(rec.family)").font(.subheadline.weight(.semibold))
                                     if Date.now.timeIntervalSince(rec.date) > 3600 {
-                                        Text("✉️ \(rec.postcard)").font(.footnote).italic()
+                                        Text("\(rec.postcard)").font(.footnote).italic()
                                     } else {
                                         Text("Postkarte ist unterwegs …").font(.footnote).foregroundStyle(.secondary)
                                     }
@@ -1360,7 +1355,7 @@ private struct SplashView: View {
                     .shadow(color: .black.opacity(0.3), radius: 18, y: 10)
                     .scaleEffect(appeared ? 1 : 0.85)
                 Text("Mümmelwiese")
-                    .font(.system(size: 42, weight: .black, design: .rounded))
+                    .font(.system(size: 42, weight: .semibold, design: .rounded))
                     .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE2A8), Color(hex: 0xFFB65E)], startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                 Text("Deine Kaninchen-Auffangstation")

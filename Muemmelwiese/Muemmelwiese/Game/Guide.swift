@@ -121,9 +121,9 @@ extension GardenGame {
         save.guide = step.rawValue + 1
         notify.notificationOccurred(.success)
         if let next = GuideStep(rawValue: step.rawValue + 1) {
-            showBanner("Geschafft! +\(step.reward) ★ – Nächster Schritt: \(next.title)", symbol: "checkmark.seal.fill", duration: 5)
+            showBanner("Geschafft, +\(step.reward) ★ – Nächster Schritt: \(next.title)", symbol: "checkmark.seal.fill", duration: 5)
         } else {
-            showBanner("Leitfaden komplett! Du leitest jetzt eine richtige Auffangstation 🐰 +\(step.reward) ★", symbol: "rosette", duration: 7)
+            showBanner("Leitfaden komplett – du leitest jetzt eine richtige Auffangstation. +\(step.reward) ★", symbol: "rosette", duration: 7)
         }
         skipFinishedGuideSteps()
         hudTick &+= 1
@@ -148,12 +148,12 @@ struct GuideCard: View {
                 Button { withAnimation(.snappy) { expanded.toggle() } } label: {
                     HStack(spacing: 10) {
                         Image(systemName: step.symbol)
-                            .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                             .frame(width: 30, height: 30)
-                            .background(MTheme.carrot.gradient, in: .circle)
+                            .background(MTheme.carrotDeep, in: .circle)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Schritt \(step.rawValue + 1) von \(GuideStep.allCases.count) · +\(step.reward) ★")
-                                .font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                             Text(step.title).font(.footnote.weight(.semibold))
                                 .lineLimit(expanded ? 3 : 1).minimumScaleFactor(0.85)
                         }
@@ -168,15 +168,15 @@ struct GuideCard: View {
                     Text(step.how).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Button(step.button.0) { perform(step.button.1); expanded = false }
-                            .buttonStyle(.glassProminent).tint(MTheme.carrot)
+                            .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                         Spacer()
                         Button("Ausblenden") { game.hideGuide(true) }
                             .font(.caption).foregroundStyle(.secondary).buttonStyle(.plain)
                     }
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 7)
-            .glassEffect(.regular.tint(.white.opacity(0.2)), in: .rect(cornerRadius: 18))
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .linen(in: .rect(cornerRadius: 18))
             .accessibilityElement(children: .contain)
         }
     }

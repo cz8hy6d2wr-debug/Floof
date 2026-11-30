@@ -72,7 +72,7 @@ extension GardenGame {
             let p = screen(save.rabbits[i].x, save.rabbits[i].y)
             burst(.heart, at: CGPoint(x: p.x, y: p.y - 40), count: 10, color: .pink)
             notify.notificationOccurred(.success)
-            showBanner("\(save.rabbits[i].name) bleibt für immer bei dir 💛 – und hilft Neuankömmlingen, Vertrauen zu fassen",
+            showBanner("\(save.rabbits[i].name) bleibt für immer bei dir – und hilft Neuankömmlingen, Vertrauen zu fassen",
                        symbol: "heart.circle.fill", duration: 5)
             gainXP(10)
         } else {
@@ -100,7 +100,7 @@ extension GardenGame {
             let reward = Progression.levelReward(l)
             inventory.sterne += reward
             let news = Progression.unlocks(at: l)
-            showBanner("Level \(l)! +\(reward) ★" + (news.isEmpty ? "" : " · Neu: " + news.joined(separator: ", ")),
+            showBanner("Level \(l) erreicht, +\(reward) ★" + (news.isEmpty ? "" : " · Neu: " + news.joined(separator: ", ")),
                        symbol: "rosette", duration: 6)
             notify.notificationOccurred(.success)
             burst(.confetti, at: CGPoint(x: size.width / 2, y: size.height * 0.3), count: 50, color: .white)
@@ -118,7 +118,7 @@ extension GardenGame {
             list[i].progress = min(list[i].target, list[i].progress + amount)
             changed = true
             if list[i].done {
-                showBanner("Aufgabe geschafft: \(list[i].text) – Belohnung abholen!", symbol: "checkmark.seal.fill", duration: 4)
+                showBanner("Aufgabe geschafft: \(list[i].text) – Belohnung abholen", symbol: "checkmark.seal.fill", duration: 4)
                 notify.notificationOccurred(.success)
             }
         }
@@ -188,7 +188,7 @@ extension GardenGame {
             claimed.insert(m)
             let r = Progression.milestoneReward(m)
             inventory.sterne += r.stars
-            showBanner("Sammelbuch: \(m) Kombinationen entdeckt! +\(r.stars) ★", symbol: "books.vertical.fill", duration: 5)
+            showBanner("Sammelbuch: \(m) Kombinationen entdeckt, +\(r.stars) ★", symbol: "books.vertical.fill", duration: 5)
             gainXP(r.xp)
         }
         save.claimedMilestones = claimed
@@ -216,11 +216,11 @@ extension GardenGame {
         var score = 25.0
         var notes: [String] = []
         switch a.mode {
-        case .binky: score += 40; notes.append("Luftsprung erwischt! 🤩")
+        case .binky: score += 40; notes.append("Luftsprung erwischt")
         case .flop: score += 28; notes.append("Herrlich entspannt ausgestreckt")
         case .eat, .graze: score += 16; notes.append("Beim Mümmeln")
         case .groom: score += 12; notes.append("Beim Putzen")
-        case .allogroom, .cuddle: score += 30; notes.append("Putzen sich gegenseitig – Freundschaft pur 💕")
+        case .allogroom, .cuddle: score += 30; notes.append("Putzen sich gegenseitig – Freundschaft pur")
         case .play: score += 22; notes.append("Mitten im Spiel")
         case .dig: score += 18; notes.append("Beim Buddeln erwischt")
         case .drink: score += 12; notes.append("Am Teich")
@@ -230,16 +230,16 @@ extension GardenGame {
         default: score += a.isHopping ? 10 : 4
         }
         if a.pettedUntil > clock { score += 10; notes.append("Mit Streichelhand – herzig") }
-        if isTwilight { score += 14; notes.append("Goldene Stunde ✨") }
+        if isTwilight { score += 14; notes.append("Goldene Stunde") }
         else if daylight > 0.8 { score += 8 }
         else { score -= 6; notes.append("Etwas dunkel") }
         if rainAmount > 0.5 { score -= 5 }
-        if snowCover > 0.5 { score += 6; notes.append("Winterzauber ❄️") }
+        if snowCover > 0.5 { score += 6; notes.append("Winterzauber") }
         if save.decor.contains(where: { hypot($0.x - r.x, $0.y - r.y) < 0.16 }) { score += 8; notes.append("Schöne Deko im Bild") }
         if r.coatValue >= 85 { score += 8; notes.append("Glänzendes Fell") }
         else if r.coatValue < 35 { score -= 10; notes.append("Fell verfilzt – vorher bürsten") }
         if r.illness == .schnupfen { score -= 8; notes.append("Schniefnase – erst gesund werden") }
-        if stage(.fotostudio) > 0 { score += Double(stage(.fotostudio) * 6); notes.append("Fotostudio-Licht 💡") }
+        if stage(.fotostudio) > 0 { score += Double(stage(.fotostudio) * 6); notes.append("Fotostudio-Licht") }
         score += r.mood / 10
         score += Double(r.rarity.rawValue) * 3
         if r.isVisitor { score -= 15; notes.append("Noch scheu – erst Vertrauen gewinnen") }
@@ -288,7 +288,7 @@ extension GardenGame {
         photoResult = nil
         track(.posten)
         gainXP(5)
-        showBanner("Gepostet! Mal sehen, wer sich in \(photo.name) verliebt 💛", symbol: "photo.on.rectangle.angled", duration: 4)
+        showBanner("Gepostet – mal sehen, wer sich in \(photo.name) verliebt", symbol: "photo.on.rectangle.angled", duration: 4)
         if (save.nextAdopterAt ?? .distantFuture) > Date.now.addingTimeInterval(adopterInterval()) {
             save.nextAdopterAt = Date.now.addingTimeInterval(adopterInterval())
         }
@@ -369,7 +369,7 @@ extension GardenGame {
                 let adopter = Adopter.random(level: level, residents: stationResidents, taken: Set(list.map(\.name)), via: weighted)
                 list.append(adopter)
                 save.nextAdopterAt = Date.now.addingTimeInterval(adopterInterval())
-                showBanner("\(adopter.name) interessiert sich\(adopter.viaPost.map { " für \($0)" } ?? "")! 💌",
+                showBanner("\(adopter.name) interessiert sich\(adopter.viaPost.map { " für \($0)" } ?? "")",
                            symbol: "envelope.fill", duration: 5)
                 notify.notificationOccurred(.success)
             }
@@ -413,7 +413,7 @@ extension GardenGame {
         inventory.sterne += adopter.stars + bonus
         notify.notificationOccurred(.success)
         let names = chosen.map(\.name).formatted(.list(type: .and))
-        showBanner("\(names) \(chosen.count > 1 ? "ziehen" : "zieht") zu \(adopter.name) 💛 +\(adopter.stars + bonus) ★",
+        showBanner("\(names) \(chosen.count > 1 ? "ziehen" : "zieht") zu \(adopter.name), +\(adopter.stars + bonus) ★",
                    symbol: "house.and.flag.fill", duration: 6)
         gainXP(adopter.xp)
         hudTick &+= 1
@@ -525,7 +525,7 @@ extension GardenGame {
                 r.wishFulfilled = true
                 track(.wunsch)
                 gainXP(20)
-                showBanner("Wunsch erfüllt! Das Fell glänzt wieder.", symbol: "checkmark.seal.fill", duration: 3)
+                showBanner("Wunsch erfüllt, das Fell glänzt wieder.", symbol: "checkmark.seal.fill", duration: 3)
             }
             r.trust = min(r.hasOpenWish ? 60 : 100, r.trust + 2 * r.rarity.trustFactor)
         } else {
@@ -603,7 +603,7 @@ extension GardenGame {
         r.mood = min(100, r.mood + 10)
         save.rabbits[i] = r
         notify.notificationOccurred(.success)
-        showBanner("\(Self.vetName) hat \(r.isVisitor ? "den Neuankömmling" : r.name) behandelt – wieder gesund 💚",
+        showBanner("\(Self.vetName) hat \(r.isVisitor ? "den Neuankömmling" : r.name) behandelt – wieder gesund",
                    symbol: "cross.case.fill", duration: 4)
         gainXP(10)
         hudTick &+= 1
@@ -654,7 +654,7 @@ extension GardenGame {
     static let edithTips = [
         "Kaninchen sollten nie allein leben – zu zweit sind sie viel glücklicher.",
         "Heu ist das Wichtigste: Es hält die Zähne kurz und den Bauch gesund.",
-        "In der Dämmerung sind Kaninchen am muntersten. Dann gelingen die schönsten Fotos!",
+        "In der Dämmerung sind Kaninchen am muntersten. Dann gelingen die schönsten Fotos.",
         "Angoras müssen fast täglich gebürstet werden, sonst verfilzt das Fell.",
         "Im Frühling und Herbst ist Fellwechsel – da fliegen die Haare.",
         "Impfen nicht vergessen: RHD und Myxomatose sind gefährlich.",
@@ -753,7 +753,7 @@ extension GardenGame {
                     bonds[key] = nil
                     let p = screen((r1.x + r2.x) / 2, (r1.y + r2.y) / 2)
                     burst(.heart, at: CGPoint(x: p.x, y: p.y - 40), count: 12, color: .pink)
-                    showBanner("\(r1.name) und \(r2.name) sind jetzt unzertrennlich 💞 – sie werden nur zusammen vermittelt",
+                    showBanner("\(r1.name) und \(r2.name) sind jetzt unzertrennlich – sie werden nur zusammen vermittelt",
                                symbol: "heart.circle.fill", duration: 6)
                     notify.notificationOccurred(.success)
                     gainXP(15)

@@ -175,7 +175,7 @@ final class CareRoom {
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
                 if before < 100, (rabbit?.coatValue ?? 0) >= 100 {
                     spawn(.sparkle, at: p, count: 10, color: .white)
-                    say("Das Fell glänzt ✨", ok: true)
+                    say("Das Fell glänzt", ok: true)
                 }
             }
         case .streicheln:
@@ -215,11 +215,11 @@ final class CareRoom {
                 clipped.insert(i)
                 stress = min(1, stress + (game.stage(.pflegeraum) >= 1 ? 0.06 : 0.12))
                 spawn(.snip, at: screen(paw.1), count: 4, color: Color(hex: 0xE9E1CF))
-                say(clipped.count == 4 ? "Alle Krallen geschnitten! 🐾" : "Krallen \(paw.0) geschnitten.", ok: true, duration: 2)
+                say(clipped.count == 4 ? "Alle Krallen geschnitten" : "Krallen \(paw.0) geschnitten.", ok: true, duration: 2)
             } else {
                 stress = min(1, stress + (game.stage(.pflegeraum) >= 1 ? 0.04 : 0.08))
                 wriggleUntil = clock + 0.6
-                say("Es zappelt! Streicheln oder ein Leckerli beruhigt.", ok: false)
+                say("Es zappelt – Streicheln oder ein Leckerli beruhigt.", ok: false)
             }
         case .untersuchen:
             guard let part = Self.parts.min(by: { hypot($0.2.x - l.x, $0.2.y - l.y) < hypot($1.2.x - l.x, $1.2.y - l.y) }),
@@ -237,13 +237,13 @@ final class CareRoom {
             let r2 = rabbit ?? r
             switch part.0 {
             case "zaehne":
-                if r2.illness == .zahnspitzen || r2.teethValue >= 85 { say("Zähne: viel zu lang – ab zu Dr. Wagner!", ok: false, duration: 4) }
+                if r2.illness == .zahnspitzen || r2.teethValue >= 85 { say("Zähne: viel zu lang, bitte zu Dr. Wagner", ok: false, duration: 4) }
                 else if r2.teethValue >= 60 { say("Zähne: etwas lang – mehr Heu und Apfelzweige füttern.", ok: false, duration: 4) }
-                else { say("Zähne: alles in Ordnung 😁", ok: true) }
+                else { say("Zähne: alles in Ordnung", ok: true) }
             case "ohren":
-                say(r2.illness == .ohrmilben ? "Ohren: Krusten – Ohrmilben! Ab zu Dr. Wagner." : "Ohren: sauber 👂", ok: r2.illness != .ohrmilben, duration: 4)
+                say(r2.illness == .ohrmilben ? "Ohren: Krusten, vermutlich Ohrmilben – bitte zu Dr. Wagner" : "Ohren: sauber", ok: r2.illness != .ohrmilben, duration: 4)
             default:
-                say(r2.illness == .schnupfen ? "Augen & Nase: niest, feuchte Nase – Schnupfen." : "Augen & Nase: klar und trocken 👀",
+                say(r2.illness == .schnupfen ? "Augen & Nase: niest, feuchte Nase – Schnupfen." : "Augen & Nase: klar und trocken",
                     ok: r2.illness != .schnupfen, duration: 4)
             }
         case .leckerli:
@@ -252,7 +252,7 @@ final class CareRoom {
                 stress = max(0, stress - 0.4)
                 happyUntil = clock + 1.5
                 spawn(.heart, at: screen(CGPoint(x: 28, y: -30)), count: 3, color: Color(hex: 0xF27A9B))
-                say("Mmh! Ganz entspannt 😌", ok: true, duration: 2)
+                say("Mmh, ganz entspannt", ok: true, duration: 2)
             } else {
                 say("Keine Leckerlis mehr – pflück Löwenzahn oder ernte Möhren.", ok: false)
             }
@@ -314,15 +314,15 @@ struct CareRoomView: View {
             HStack(spacing: 10) {
                 Button { dismiss() } label: {
                     Label("Zur Wiese", systemImage: "chevron.left").font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).frame(height: 40)
+                        .padding(.horizontal, 16).frame(height: 40)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .linen(in: .capsule)
                 Spacer()
                 Text(r.map { $0.isVisitor ? "Neuankömmling" : $0.name } ?? "")
                     .font(MTheme.title(20))
-                    .padding(.horizontal, 14).frame(height: 40)
-                    .glassEffect(.regular, in: .capsule)
+                    .padding(.horizontal, 16).frame(height: 40)
+                    .linen(in: .capsule)
             }
             if let r {
                 HStack(spacing: 10) {
@@ -331,14 +331,14 @@ struct CareRoomView: View {
                     gauge("Ruhe", value: 1 - room.stress, good: room.stress < 0.5, symbol: "leaf.fill")
                 }
                 .padding(12)
-                .glassEffect(.regular.tint(.white.opacity(0.25)), in: .rect(cornerRadius: 20))
+                .linen(in: .rect(cornerRadius: 20))
             }
             if let note = room.note {
                 Label(note.text, systemImage: note.ok ? "checkmark.circle.fill" : "exclamationmark.bubble.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(note.ok ? MTheme.leaf : MTheme.carrot)
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .glassEffect(.regular.tint(.white.opacity(0.4)), in: .capsule)
+                    .linen(in: .capsule)
                     .transition(.scale.combined(with: .opacity))
                     .id(note.id)
             }
@@ -351,33 +351,32 @@ struct CareRoomView: View {
                         .padding(.horizontal, 16).frame(height: 44)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(Color(hex: 0xD9534F).opacity(0.85)).interactive(), in: .capsule)
+                .linen(in: .capsule, active: true, tint: Color(hex: 0xB8433C))
                 .disabled(game.inventory.sterne < cost)
             }
             Text(room.tool.hint).font(.footnote.weight(.semibold))
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .glassEffect(.regular, in: .capsule)
+                .linen(in: .capsule)
             GlassEffectContainer(spacing: 6) {
                 HStack(spacing: 6) {
                     ForEach(CareTool.allCases) { t in
                         Button { room.tool = t } label: {
-                            VStack(spacing: 3) {
+                            VStack(spacing: 4) {
                                 Image(systemName: t.symbol).font(.title3.weight(.semibold))
                                 Text(t == .leckerli ? "Leckerli \(game.inventory.loewenzahn + game.inventory.moehre)" : t.title)
                                     .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                             }
                             .frame(maxWidth: .infinity, minHeight: 54)
-                            .foregroundStyle(room.tool == t ? Color.white : Color.primary)
+                            .foregroundStyle(room.tool == t ? Color.white : MTheme.ink)
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(room.tool == t ? .regular.tint(MTheme.carrot.opacity(0.85)).interactive() : .regular.interactive(),
-                                     in: .rect(cornerRadius: 22))
+                        .linen(in: .rect(cornerRadius: 16), active: room.tool == t)
                     }
                 }
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 24)
         .padding(.bottom, 12)
         .frame(maxWidth: 600)
         .animation(.spring(duration: 0.3), value: room.note)
@@ -389,7 +388,7 @@ struct CareRoomView: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.black.opacity(0.1))
-                    Capsule().fill((good ? MTheme.leaf : MTheme.carrot).gradient)
+                    Capsule().fill(good ? MTheme.leaf : MTheme.carrot)
                         .frame(width: max(6, g.size.width * min(max(value, 0), 1)))
                 }
             }
@@ -504,7 +503,7 @@ enum CareRoomRenderer {
                     ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 16, y: p.y - 16, width: 32, height: 32)),
                                with: .color((done ? MTheme.leaf : MTheme.carrot).opacity(0.5 + 0.4 * pulse)), lineWidth: 3)
                     if done {
-                        let check = ctx.resolve(Text(Image(systemName: "checkmark")).font(.system(size: 13, weight: .heavy)).foregroundStyle(MTheme.leaf))
+                        let check = ctx.resolve(Text(Image(systemName: "checkmark")).font(.system(size: 13, weight: .semibold)).foregroundStyle(MTheme.leaf))
                         ctx.draw(check, at: CGPoint(x: p.x, y: p.y - 26))
                     }
                 }
@@ -515,7 +514,7 @@ enum CareRoomRenderer {
                     let done = room.checked.contains(part.0)
                     ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 18, y: p.y - 18, width: 36, height: 36)),
                                with: .color((done ? MTheme.leaf : Color(hex: 0x3F8FE0)).opacity(0.5 + 0.4 * pulse)), lineWidth: 3)
-                    let label = ctx.resolve(Text(part.1).font(.system(size: 11, weight: .bold, design: .rounded)).foregroundStyle(.white))
+                    let label = ctx.resolve(Text(part.1).font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(.white))
                     ctx.drawLayer { l in
                         l.addFilter(.shadow(color: .black.opacity(0.5), radius: 2, y: 1))
                         l.draw(label, at: CGPoint(x: p.x, y: p.y - 28))

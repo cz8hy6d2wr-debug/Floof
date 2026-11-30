@@ -10,11 +10,11 @@ struct LevelBadge: View {
         ZStack {
             Circle().stroke(.black.opacity(0.12), lineWidth: 4)
             Circle().trim(from: 0, to: progress)
-                .stroke(MTheme.star.gradient, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .stroke(MTheme.carrotDeep, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
-                Text("Lv").font(.system(size: 8, weight: .heavy, design: .rounded)).foregroundStyle(.secondary)
-                Text("\(level)").font(.system(size: 15, weight: .black, design: .rounded)).monospacedDigit()
+                Text("Lv").font(.system(size: 8, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                Text("\(level)").font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
             }
         }
         .frame(width: 38, height: 38)
@@ -36,15 +36,15 @@ struct CountButton: View {
             Image(systemName: symbol).font(.headline).frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .linen(in: .circle)
         // Die Zahl liegt außerhalb des Glas-Kreises, damit sie nicht abgeschnitten wird.
         .overlay(alignment: .topTrailing) {
             if count > 0 {
                 Text("\(count)")
-                    .font(.caption2.weight(.heavy)).foregroundStyle(.white)
+                    .font(.caption2.weight(.semibold)).foregroundStyle(.white)
                     .lineLimit(1).fixedSize()
-                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                    .background(MTheme.carrot, in: .capsule)
+                    .padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18)
+                    .background(MTheme.carrotDeep, in: .capsule)
                     .offset(x: 4, y: -4)
                     .allowsHitTesting(false)
             }
@@ -68,12 +68,12 @@ struct StationSheet: View {
                         HStack(spacing: 14) {
                             LevelBadge(level: game.level, progress: Double(game.xp) / Double(max(game.xpForNext, 1)))
                                 .scaleEffect(1.3).frame(width: 60, height: 60)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Stationslevel \(game.level)").font(.title3.weight(.bold))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Stationslevel \(game.level)").font(.title3.weight(.semibold))
                                 Text("\(game.xp) / \(game.xpForNext) Erfahrung").font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
-                        ProgressView(value: Double(game.xp), total: Double(max(game.xpForNext, 1))).tint(MTheme.star)
+                        ProgressView(value: Double(game.xp), total: Double(max(game.xpForNext, 1))).tint(MTheme.carrotDeep)
                         if let next = Progression.nextUnlock(after: game.level) {
                             Label("Ab Level \(next.level): \(next.items.joined(separator: ", "))", systemImage: "lock.open.fill")
                                 .font(.footnote).foregroundStyle(.secondary)
@@ -210,7 +210,7 @@ struct AdoptionSheet: View {
                                 }
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    Label("\(adopter.stars)", systemImage: "star.fill").font(.subheadline.weight(.bold)).foregroundStyle(MTheme.star)
+                                    Label("\(adopter.stars)", systemImage: "star.fill").font(.subheadline.weight(.semibold)).foregroundStyle(MTheme.star)
                                     Text("bis \(adopter.expires.formatted(.relative(presentation: .named)))")
                                         .font(.caption2).foregroundStyle(.secondary)
                                 }
@@ -230,7 +230,7 @@ struct AdoptionSheet: View {
                                 ForEach(adopter.wishes, id: \.self) { w in
                                     Text(w.text)
                                         .font(.caption.weight(.semibold))
-                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .padding(.horizontal, 8).padding(.vertical, 4)
                                         .background(MTheme.leaf.opacity(0.15), in: .capsule)
                                 }
                             }
@@ -240,7 +240,7 @@ struct AdoptionSheet: View {
                             } label: {
                                 Label("Schützlinge auswählen", systemImage: "hand.point.up.left.fill").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.glassProminent).tint(MTheme.carrot)
+                            .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                         }
                         .padding(.vertical, 4)
                     }
@@ -272,8 +272,8 @@ struct AdoptionSheet: View {
     private func blockReason(_ r: GardenRabbit, for adopter: Adopter) -> String? {
         if !r.isReady { return game.readinessHint(r) ?? "Noch nicht vermittlungsbereit" }
         if let pid = r.partner, let partner = game.save.rabbits.first(where: { $0.id == pid }) {
-            if adopter.count == 1 { return "💞 Nur zusammen mit \(partner.name) – hier wird aber nur ein Kaninchen gesucht" }
-            if !partner.isReady { return "💞 Partner \(partner.name) ist noch nicht bereit" }
+            if adopter.count == 1 { return "Nur zusammen mit \(partner.name) – hier wird aber nur ein Kaninchen gesucht" }
+            if !partner.isReady { return "Partner \(partner.name) ist noch nicht bereit" }
         }
         return nil
     }
@@ -331,7 +331,7 @@ struct AdoptionSheet: View {
                 // Was fehlt noch? – immer sichtbar über dem Knopf
                 VStack(spacing: 8) {
                     if fits {
-                        Label("Passt! \(picked.map(\.name).formatted(.list(type: .and))) \(picked.count > 1 ? "ziehen" : "zieht") zu \(adopter.name).",
+                        Label("Passt: \(picked.map(\.name).formatted(.list(type: .and))) \(picked.count > 1 ? "ziehen" : "zieht") zu \(adopter.name).",
                               systemImage: "heart.fill")
                             .foregroundStyle(MTheme.leaf)
                     } else if picked.count < adopter.count {
@@ -350,7 +350,7 @@ struct AdoptionSheet: View {
                     } label: {
                         Label("Vermitteln", systemImage: "house.and.flag.fill").frame(maxWidth: .infinity).padding(.vertical, 4)
                     }
-                    .buttonStyle(.borderedProminent).tint(MTheme.carrot)
+                    .buttonStyle(.borderedProminent).tint(MTheme.carrotDeep)
                     .disabled(!fits)
                 }
                 .font(.footnote.weight(.semibold))
@@ -415,8 +415,8 @@ struct HoppelgramFeed: View {
                                 .overlay(alignment: .topTrailing) {
                                     if post.adopted {
                                         Label("Vermittelt", systemImage: "house.and.flag.fill")
-                                            .font(.caption.weight(.bold)).foregroundStyle(.white)
-                                            .padding(.horizontal, 10).padding(.vertical, 5)
+                                            .font(.caption.weight(.semibold)).foregroundStyle(.white)
+                                            .padding(.horizontal, 10).padding(.vertical, 4)
                                             .background(MTheme.leaf, in: .capsule).padding(8)
                                     }
                                 }
@@ -515,7 +515,7 @@ struct PhotoSheet: View {
                         } label: {
                             Label("Auf Hoppelgram posten", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.glassProminent).tint(MTheme.carrot)
+                        .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                     } else {
                         Text("Neuankömmlinge werden erst gepostet, wenn sie eingezogen sind.")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -570,7 +570,7 @@ struct NeedChip: View {
         Label(need.title, systemImage: need.symbol)
             .font(.caption.weight(.semibold))
             .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
-            .padding(.horizontal, 9).padding(.vertical, 5)
+            .padding(.horizontal, 8).padding(.vertical, 4)
             .background((need.urgent ? Color(hex: 0xE74C3C) : Color(hex: 0xF0A04B)).opacity(0.15), in: .capsule)
     }
 }
@@ -587,11 +587,15 @@ struct StatusTag: View {
     }
 
     var body: some View {
-        Label(info.text, systemImage: info.symbol)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(info.color)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(info.color.opacity(0.13), in: .capsule)
+        HStack(spacing: 4) {
+            Circle().fill(info.color).frame(width: 8, height: 8)
+            Text(info.text)
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(MTheme.ink)
+        .lineLimit(1).fixedSize()
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(MTheme.linenRaised, in: .capsule)
     }
 }
 
@@ -679,7 +683,7 @@ struct CarePlanSheet: View {
                         HStack(spacing: 4) {
                             Text(r.isVisitor ? "Neuankömmling" : r.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                             statusIcon(r)
-                            if game.partnerName(of: r) != nil { Text("💞").font(.caption2) }
+                            if game.partnerName(of: r) != nil { Image(systemName: "heart.circle").font(.caption2).foregroundStyle(MTheme.inkMuted) }
                         }
                         if let top = row.needs.first {
                             Text(top.title + (row.needs.count > 1 ? " +\(row.needs.count - 1)" : ""))
@@ -690,7 +694,7 @@ struct CarePlanSheet: View {
                     }
                     Spacer(minLength: 4)
                     lights(r)
-                    Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(open ? 90 : 0))
                 }
                 .contentShape(.rect)
@@ -699,12 +703,12 @@ struct CarePlanSheet: View {
 
             if open {
                 if !row.needs.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 4) {
                         ForEach(row.needs) { n in
                             HStack(alignment: .top, spacing: 6) {
                                 Image(systemName: n.symbol).font(.caption).frame(width: 16)
                                     .foregroundStyle(n.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
-                                Text("\(Text(n.title).bold()) – \(n.how)").font(.caption)
+                                Text("\(Text(n.title).fontWeight(.semibold)) – \(n.how)").font(.caption)
                             }
                         }
                     }
@@ -739,13 +743,13 @@ struct CarePlanSheet: View {
             ("mouth.fill", r.teethValue >= 85 ? 2 : (r.teethValue >= 60 ? 1 : 0)),
             ("cross.case.fill", health),
         ]
-        return HStack(spacing: 3) {
+        return HStack(spacing: 4) {
             ForEach(items.indices, id: \.self) { i in
                 Image(systemName: items[i].0)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 17, height: 17)
-                    .background([MTheme.leaf, Color(hex: 0xF0A04B), Color(hex: 0xE74C3C)][items[i].1].gradient, in: .circle)
+                    .background([MTheme.leaf, Color(hex: 0xF0A04B), Color(hex: 0xE74C3C)][items[i].1], in: .circle)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -762,7 +766,7 @@ struct CarePlanSheet: View {
 
     private func counter(_ n: Int, _ title: String, _ color: Color) -> some View {
         HStack(spacing: 4) {
-            Text("\(n)").font(.subheadline.weight(.bold)).monospacedDigit().foregroundStyle(color)
+            Text("\(n)").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(color)
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)

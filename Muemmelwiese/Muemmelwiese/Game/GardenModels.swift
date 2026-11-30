@@ -577,7 +577,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .weidenball: "Geflochtener Ball – wird angestupst, geworfen und angeknabbert."
         case .snackball: "Futterball mit Löchern: Wer ihn rollt, bekommt Kräuter heraus."
         case .kartonburg: "Pappkarton mit Türen und Fenstern – zum Verstecken und Umbauen."
-        case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln!"
+        case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln."
         case .holzbruecke: "Gebogene Brücke zum Drüberhoppeln und Drunterliegen."
         case .osternest: "Ein Nest aus Heu mit bunten Eiern – zum Reinkuscheln."
         case .eierbaum: "Ein Strauch mit bemalten Eiern. Sieht nach Frühling aus."
@@ -820,7 +820,7 @@ enum GardenFoodKind: String, Codable, CaseIterable, Identifiable {
         case .melisse: "Zitronenmelisse – mild, frisch und entspannend."
         case .petersilie: "Frisches Bund Petersilie – reich an Vitamin C."
         case .knabberrolle: "Pappröhre gefüllt mit Heu und Blüten. Nutzt die Zähne ab und macht Spaß."
-        case .apfelchips: "Getrocknete Apfelringe ohne Zucker. Heiß geliebt – aber nur in Maßen!"
+        case .apfelchips: "Getrocknete Apfelringe ohne Zucker. Heiß geliebt – aber nur in Maßen."
         }
     }
 
@@ -1095,7 +1095,41 @@ enum MTheme {
     static let carrot = Color(hex: 0xE2722B)
     static let leaf = Color(hex: 0x5E9A3E)
     static let star = Color(hex: 0xF0B429)
-    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    /// Möhre in tiefer: genug Kontrast für weiße Schrift (aktive Knöpfe, Kaufen)
+    static let carrotDeep = Color(hex: 0xB9531A)
+    /// Leinenschild: die eine ruhige Fläche für alle Bedienelemente
+    static let linen = Color(hex: 0xFBF6EC)
+    static let linenRaised = Color(hex: 0xF1E8D8)
+    /// Tinte in drei Rollen
+    static let ink = Color(hex: 0x2A2118)
+    static let inkSecondary = Color(hex: 0x5E554A)
+    static let inkMuted = Color(hex: 0x7B7266)
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold, design: .rounded) }
+}
+
+/// Leinenschild: creme-warme Fläche mit dunkler Tinte, feiner Kante und weichem Schatten.
+/// Aktiv (gewählt) wird es Möhren-Orange mit weißer Schrift – das ist die einzige Akzentfarbe der Bedienung.
+struct LinenSurface<S: Shape>: ViewModifier {
+    var shape: S
+    var active: Bool
+    var tint: Color
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(active ? Color.white : MTheme.ink)
+            .background {
+                shape.fill(active ? tint : MTheme.linen.opacity(0.96))
+                    .shadow(color: MTheme.ink.opacity(0.16), radius: 8, y: 3)
+            }
+            .overlay { shape.stroke(active ? Color.white.opacity(0.22) : MTheme.ink.opacity(0.08), lineWidth: 1) }
+            .contentShape(shape)
+    }
+}
+
+extension View {
+    func linen<S: Shape>(in shape: S, active: Bool = false, tint: Color = MTheme.carrotDeep) -> some View {
+        modifier(LinenSurface(shape: shape, active: active, tint: tint))
+    }
 }
 
 /// Demo-Modus für Screenshots: `-MuemmelDemo YES`, optional `-MuemmelScreen shop|album|night`.

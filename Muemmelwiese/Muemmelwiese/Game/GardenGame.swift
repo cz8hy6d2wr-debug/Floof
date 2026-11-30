@@ -478,7 +478,7 @@ final class GardenGame {
             switch kind {
             case .schnee: showBanner("Draußen schneit es – deine Wiese auch", symbol: "cloud.snow.fill", duration: 4)
             case .regen, .starkregen: showBanner("Draußen regnet es – der Rasen freut sich", symbol: "cloud.rain.fill", duration: 4)
-            case .gewitter: showBanner("Gewitter! Die Kaninchen bleiben lieber am Zuhause", symbol: "cloud.bolt.rain.fill", duration: 4)
+            case .gewitter: showBanner("Gewitter – die Kaninchen bleiben lieber am Zuhause", symbol: "cloud.bolt.rain.fill", duration: 4)
             case .nebel: showBanner("Nebel liegt über der Wiese", symbol: "cloud.fog.fill", duration: 4)
             default: break
             }
@@ -1186,8 +1186,8 @@ final class GardenGame {
         notify.notificationOccurred(.success)
         selectedID = r.id
         celebrate &+= 1
-        showBanner(r.rarity == .gewoehnlich ? "\(r.name) zieht auf die Mümmelwiese!"
-                   : "\(r.rarity.title)! \(r.name) zieht auf die Mümmelwiese!", symbol: r.rarity.symbol, duration: 5)
+        showBanner(r.rarity == .gewoehnlich ? "\(r.name) zieht auf die Mümmelwiese"
+                   : "\(r.rarity.title): \(r.name) zieht auf die Mümmelwiese", symbol: r.rarity.symbol, duration: 5)
         if save.tutorialStep < 2 {
             save.tutorialStep = 2
             requestNotificationPermission()
@@ -1206,7 +1206,7 @@ final class GardenGame {
         let calm = 1 + min(0.6, Double(keptRabbits.count) * 0.15)
         r.trust = min(cap, r.trust + amount * calm)
         if r.hasOpenWish, before < cap, r.trust >= cap, r.id == selectedID || save.tutorialStep < 3 {
-            showBanner("Fast! Erst den Wunsch erfüllen: \(r.wish!.text.lowercased())", symbol: r.wish!.symbol, duration: 4)
+            showBanner("Fast – erst den Wunsch erfüllen: \(r.wish!.text.lowercased())", symbol: r.wish!.symbol, duration: 4)
         }
         if r.trust >= 100 { befriend(&r, &a) }
     }
@@ -1220,7 +1220,7 @@ final class GardenGame {
         burst(.sparkle, at: CGPoint(x: p.x, y: p.y - 50), count: 14, color: Color(hex: 0xFFE38A))
         burst(.heart, at: CGPoint(x: p.x, y: p.y - 40), count: 3, color: .pink)
         notify.notificationOccurred(.success)
-        showBanner("Wunsch erfüllt! Jetzt fasst es richtig Vertrauen.", symbol: "checkmark.seal.fill", duration: 4)
+        showBanner("Wunsch erfüllt, jetzt fasst es richtig Vertrauen.", symbol: "checkmark.seal.fill", duration: 4)
         if save.tutorialStep < 3 { save.tutorialStep = 3 }
         addTrust(&r, &a, 35)
         hudTick &+= 1
@@ -1321,13 +1321,13 @@ final class GardenGame {
                    "Die Feuerwehr bringt ein entlaufenes Kaninchen"].randomElement()!
         if save.tutorialStep == 0 {
             save.tutorialStep = 1
-            showBanner("Ein Fundtier! Es ist noch ängstlich – leg Futter hin oder streichle es ganz vorsichtig.", symbol: "hare.fill", duration: 7)
+            showBanner("Ein Fundtier ist da. Es ist noch ängstlich – leg Futter hin oder streichle es ganz vorsichtig.", symbol: "hare.fill", duration: 7)
         } else {
             switch rarity {
             case .legendaer:
-                showBanner("LEGENDÄR! Ein \(look.fur.title)-Kaninchen sucht Schutz in deiner Station …", symbol: "crown.fill", duration: 7)
+                showBanner("Legendär: Ein \(look.fur.title)-Kaninchen sucht Schutz in deiner Station …", symbol: "crown.fill", duration: 7)
             case .superSelten:
-                showBanner("\(how): super selten – \(look.description)!", symbol: "star.fill", duration: 6)
+                showBanner("\(how): super selten – \(look.description)", symbol: "star.fill", duration: 6)
             case .selten:
                 showBanner("\(how) – \(new ? "neu im Sammelbuch!" : look.description)", symbol: "diamond.fill", duration: 5)
             case .gewoehnlich:
@@ -1497,12 +1497,12 @@ final class GardenGame {
                     && hypot(save.rabbits[k].x - Double(w.x), save.rabbits[k].y - Double(w.y)) < 0.2 {
                     save.rabbits[k].mood = min(100, save.rabbits[k].mood + 5)
                 }
-                floatLabel("Gänseblümchen!", at: p)
+                floatLabel("Gänseblümchen", at: p)
             case .gluecksklee:
                 save.luckyClover = true
                 nextVisitor = min(nextVisitor, clock + 20)
                 burst(.sparkle, at: p, count: 14, color: .green)
-                showBanner("Glücksklee! Der nächste Besuch wird besonders.", symbol: "sparkles", duration: 5)
+                showBanner("Glücksklee – der nächste Besuch wird besonders.", symbol: "sparkles", duration: 5)
             }
             light.impactOccurred()
             return
@@ -1586,7 +1586,7 @@ final class GardenGame {
             gainXPFraction(0.4)
             if before < 100, r.coatValue >= 100 {
                 burst(.sparkle, at: CGPoint(x: p.x, y: p.y - 20), count: 8, color: .white)
-                floatLabel("Glänzt ✨", at: CGPoint(x: p.x, y: p.y - 40))
+                floatLabel("Glänzt", at: CGPoint(x: p.x, y: p.y - 40))
             }
         }
         save.rabbits[i] = r
@@ -1831,7 +1831,7 @@ final class GardenGame {
                 extra = " und eine Heuraufe (unter „Gestalten“)"
             }
             notify.notificationOccurred(.success)
-            showBanner("Wintervorrat geschenkt: 25 Heu, 8 Apfelzweige, 2 Möhren\(extra) ❄️", symbol: "gift.fill", duration: 7)
+            showBanner("Wintervorrat geschenkt: 25 Heu, 8 Apfelzweige, 2 Möhren\(extra)", symbol: "gift.fill", duration: 7)
             hudTick &+= 1
             persist()
             return
@@ -1844,7 +1844,7 @@ final class GardenGame {
             save.lastAidDay = today
             inventory.heu += 15
             inventory.zweige += 3
-            showBanner("Nachbarin Edith hat dir 15 Heu und 3 Apfelzweige vorbeigebracht 🧺", symbol: "gift.fill", duration: 6)
+            showBanner("Nachbarin Edith hat dir 15 Heu und 3 Apfelzweige vorbeigebracht", symbol: "gift.fill", duration: 6)
             hudTick &+= 1
             persist()
         }
@@ -1876,7 +1876,7 @@ final class GardenGame {
             inventory.sterne -= style.price
             save.ownedHomes.insert(style)
             notify.notificationOccurred(.success)
-            showBanner("\(style.title)! Jetzt ist Platz für \(capacity) Kaninchen.", symbol: "house.fill", duration: 5)
+            showBanner("\(style.title) bezogen – jetzt ist Platz für \(capacity) Kaninchen.", symbol: "house.fill", duration: 5)
             let c = screen(Self.hutch.x, Self.hutch.y)
             burst(.confetti, at: CGPoint(x: c.x, y: c.y - 40), count: 40, color: .white)
         }
@@ -2064,8 +2064,8 @@ final class GardenGame {
             // Manchmal wartet schon jemand, wenn man zurückkommt.
             if !resolved, visitor == nil, Double.random(in: 0...1) < 0.4 { nextVisitor = min(nextVisitor, clock + 3) }
             if !residents.isEmpty {
-                showBanner(earned > 0 ? "Willkommen zurück! Deine Kaninchen haben \(earned) ★ gesammelt."
-                           : "Willkommen zurück! Der Rasen ist gewachsen.", symbol: "star.fill", duration: 5)
+                showBanner(earned > 0 ? "Deine Kaninchen haben \(earned) ★ gesammelt."
+                           : "Der Rasen ist gewachsen, während du weg warst", symbol: "star.fill", duration: 5)
             }
         }
         hudTick &+= 1
@@ -2101,10 +2101,10 @@ final class GardenGame {
         guard rarity >= .superSelten, Self.notificationsEnabled else { return }
         let content = UNMutableNotificationContent()
         if rarity == .legendaer {
-            content.title = "👑 Legendärer Besuch!"
+            content.title = "Legendärer Besuch"
             content.body = "Ein \(pending.look.fur.title)-Kaninchen hoppelt über deine Mümmelwiese – es bleibt nicht lange."
         } else {
-            content.title = "⭐ Super seltener Besuch"
+            content.title = "Super seltener Besuch"
             content.body = "Ein \(pending.look.description) schaut auf deiner Mümmelwiese vorbei."
         }
         content.sound = .default

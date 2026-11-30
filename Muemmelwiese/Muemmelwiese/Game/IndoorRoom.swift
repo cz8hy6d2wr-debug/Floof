@@ -112,7 +112,7 @@ extension GardenGame {
         save.herbPotDay = today
         inventory[.petersilie] += 2
         inventory[.basilikum] += 1
-        showBanner("Die Kräutertöpfe im Innengehege: 2 Petersilie und 1 Basilikum geerntet 🌿", symbol: "leaf.fill", duration: 5)
+        showBanner("Die Kräutertöpfe im Innengehege: 2 Petersilie und 1 Basilikum geerntet", symbol: "leaf.fill", duration: 5)
     }
 }
 
@@ -182,17 +182,17 @@ struct IndoorRoomView: View {
             HStack(spacing: 10) {
                 Button { dismiss() } label: {
                     Label("Zur Wiese", systemImage: "chevron.left").font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14).frame(height: 40)
+                        .padding(.horizontal, 16).frame(height: 40)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .linen(in: .capsule)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Innengehege").font(MTheme.title(19))
                     Text(inside.isEmpty ? "\(game.stage(.innengehege)) Wärmelampe\(game.stage(.innengehege) == 1 ? "" : "n")" : "\(inside.count) wärm\(inside.count == 1 ? "t" : "en") sich auf").font(.caption.weight(.semibold))
                 }
-                .padding(.horizontal, 14).padding(.vertical, 6)
-                .glassEffect(.regular, in: .rect(cornerRadius: 16))
+                .padding(.horizontal, 16).padding(.vertical, 6)
+                .linen(in: .rect(cornerRadius: 16))
             }
             Spacer()
             VStack(alignment: .leading, spacing: 10) {
@@ -213,7 +213,7 @@ struct IndoorRoomView: View {
                         if !inside.isEmpty {
                             Button { withAnimation(.snappy) { expanded.toggle() } } label: {
                                 Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                                    .font(.footnote.weight(.bold)).frame(width: 32, height: 32)
+                                    .font(.footnote.weight(.semibold)).frame(width: 32, height: 32)
                             }
                             .buttonStyle(.bordered).tint(ink).controlSize(.small)
                             .accessibilityLabel(expanded ? "Details zuklappen" : "Details zeigen")
@@ -221,7 +221,7 @@ struct IndoorRoomView: View {
                         Button { showsShop = true } label: {
                             Label("Ausstatten", systemImage: "hammer.fill").font(.footnote.weight(.semibold))
                         }
-                        .buttonStyle(.borderedProminent).tint(MTheme.carrot).controlSize(.small)
+                        .buttonStyle(.borderedProminent).tint(MTheme.carrotDeep).controlSize(.small)
                     }
                     if expanded {
                         Text(game.coldness > 0 ? "Wer draußen friert, kommt von selbst herein." : "Wer warm ist, hoppelt wieder hinaus auf die Wiese.")
@@ -280,10 +280,10 @@ struct IndoorShopSheet: View {
                                 Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(MTheme.leaf)
                             } else if game.level < item.unlockLevel {
                                 Label("Lv \(item.unlockLevel)", systemImage: "lock.fill")
-                                    .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             } else {
                                 Button("\(item.price) ★") { game.buyIndoor(item) }
-                                    .buttonStyle(.glassProminent).tint(MTheme.star)
+                                    .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                                     .disabled(game.inventory.sterne < item.price)
                             }
                         }
