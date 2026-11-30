@@ -329,7 +329,7 @@ enum IndoorRenderer {
                                y: H * 0.72 + CGFloat(row) * H * 0.05)
             }
             let l = min(i / 2, max(n - 1, 0))
-            let spread = min(W * 0.62 / CGFloat(max(n, 1)) * 0.24, 62 * u)
+            let spread = min(W * 0.62 / CGFloat(max(n, 1)) * 0.28, 72 * u)
             return CGPoint(x: lampX(l, of: n) + (i % 2 == 0 ? -spread : spread), y: H * 0.62 + (i % 2 == 0 ? 0 : 8 * u))
         }
     }
@@ -609,7 +609,7 @@ enum IndoorRenderer {
             walking = true
         }
 
-        let s = 2.2 * u * e.look.breed.bodyScale
+        let s = 1.25 * u * e.look.breed.bodyScale
         if !walking {
             if warmth < 45 {
                 // zittert: schnelle kleine Bewegung, Ohren angelegt, Augen offen
@@ -634,9 +634,9 @@ enum IndoorRenderer {
             }
             // warmer Schein ums Kaninchen, je wärmer, desto kräftiger
             let glow = 0.15 + 0.35 * min(1, warmth / 100)
-            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 44 * s / 2.2, y: p.y - 50 * s / 2.2, width: 88 * s / 2.2, height: 60 * s / 2.2)),
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 44 * s / 1.25, y: p.y - 50 * s / 1.25, width: 88 * s / 1.25, height: 60 * s / 1.25)),
                      with: .radialGradient(Gradient(colors: [Color(hex: 0xFF9A4A).opacity(glow), .clear]),
-                                           center: CGPoint(x: p.x, y: p.y - 14 * u), startRadius: 0, endRadius: 30 * s / 2.2 + 10 * u))
+                                           center: CGPoint(x: p.x, y: p.y - 14 * u), startRadius: 0, endRadius: 30 * s / 1.25 + 10 * u))
         }
 
         ctx.fill(Path(ellipseIn: CGRect(x: p.x - 30 * s, y: p.y - 4 * s, width: 60 * s, height: 9 * s)),
@@ -668,7 +668,7 @@ enum IndoorRenderer {
 
         // Wärme-Balken über dem Kopf
         let barW = 40 * u
-        let bar = CGRect(x: p.x - barW / 2, y: p.y - 62 * s - 6 * u, width: barW, height: 5 * u)
+        let bar = CGRect(x: p.x - barW / 2, y: p.y - 52 * s - 8 * u, width: barW, height: 5 * u)
         ctx.fill(Path(roundedRect: bar, cornerRadius: 2.5 * u), with: .color(.black.opacity(0.35)))
         ctx.fill(Path(roundedRect: CGRect(x: bar.minX, y: bar.minY, width: barW * CGFloat(warmth / 100), height: bar.height), cornerRadius: 2.5 * u),
                  with: .color(warmthColor(warmth)))

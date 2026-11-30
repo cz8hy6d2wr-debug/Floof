@@ -316,11 +316,16 @@ struct EventSheet: View {
                                         .font(.caption2.weight(.semibold)).foregroundStyle(MTheme.leaf)
                                 }
                                 Spacer()
-                                Button("\(price) \(event.tokenSingular == "Plätzchen" ? "🍪" : (event == .ostern ? "🥚" : "🎃"))") {
+                                Button {
                                     game.buyEventDecor(kind)
                                     dismiss()
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Text("\(price)").monospacedDigit()
+                                        EventTokenPortrait(event: event, size: 20)
+                                    }
                                 }
-                                .buttonStyle(.glassProminent).tint(event.tint)
+                                .buttonStyle(.glassProminent).tint(MTheme.carrotDeep)
                                 .disabled(game.eventTokens(event) < price || owned >= kind.limit)
                             }
                         }

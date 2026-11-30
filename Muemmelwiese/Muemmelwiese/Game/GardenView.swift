@@ -653,9 +653,12 @@ private struct RabbitCard: View {
 
             // Wichtigstes Bedürfnis oder Status
             Group {
-                if let need = game.needs(of: rabbit).first {
-                    Label { Text("\(Text(need.title).fontWeight(.semibold)) – \(need.how)") } icon: { Image(systemName: need.symbol) }
-                        .foregroundStyle(need.urgent ? Color(hex: 0xC0392B) : Color(hex: 0xA65E1E))
+                // Der Wunsch steht schon oben im eigenen Kasten – hier nicht doppelt zeigen.
+                if let need = game.needs(of: rabbit).first(where: { !(rabbit.hasOpenWish && $0.title.hasPrefix("Wunsch")) }) {
+                    Label { Text("\(Text(need.title).fontWeight(.semibold)) – \(need.how)") } icon: {
+                        Image(systemName: need.symbol).foregroundStyle(need.urgent ? MTheme.carrotDeep : MTheme.inkMuted)
+                    }
+                    .foregroundStyle(MTheme.ink)
                 } else {
                     Label(rabbit.isReady ? "Vermittlungsbereit – zeig es auf Hoppelgram" : "Alles bestens",
                           systemImage: rabbit.isReady ? "house.and.flag.fill" : "checkmark.seal.fill")
