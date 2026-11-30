@@ -131,6 +131,13 @@ struct GardenView: View {
     // MARK: - Oberfläche
 
     private var hud: some View {
+        hudContent
+            // Die Bedienung ist immer genau so breit wie der Bildschirm – ein zu breites Element kann
+            // die ganze Ansicht nicht mehr seitlich verschieben oder abschneiden.
+            .containerRelativeFrame([.horizontal, .vertical])
+    }
+
+    private var hudContent: some View {
         Group {
             if unfolded {
                 // Aufgeklappt: zwei gleich breite Hälften, der Spalt dazwischen liegt genau auf dem Falz.
@@ -229,7 +236,7 @@ struct GardenView: View {
             }
             .buttonStyle(.plain)
             .linen(in: .circle)
-            weatherChip
+            weatherChip.layoutPriority(-1)   // gibt als Erstes Platz ab
             Spacer(minLength: 0)
             if let event = game.activeEvent {
                 Button { showsEvent = true } label: {
@@ -348,33 +355,12 @@ struct GardenView: View {
             .accessibilityLabel("Menü: Shop und Spielstand")
 
             Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
-                    HStack(spacing: 2) {
-                        Image(systemName: kind.symbol).foregroundStyle(kind.tint).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
-                        Text("\(game.inventory[kind])").monospacedDigit().contentTransition(.numericText())
-                            .fixedSize()   // Zahlen nie abschneiden
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(game.inventory[kind]) \(kind.title)")
-                }
-                HStack(spacing: 2) {
-                    Image(systemName: "star.fill").foregroundStyle(Color(hex: 0xE3A000)).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
-                    Text("\(game.inventory.sterne)").monospacedDigit().contentTransition(.numericText())
-                        .fixedSize()
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(game.inventory.sterne) Sterne")
+            // Passt die volle Leiste nicht, nimmt sie eine engere Fassung – sie wird nie breiter als der Platz.
+            ViewThatFits(in: .horizontal) {
+                inventoryBar(spacing: 8, font: .subheadline, padding: 16)
+                inventoryBar(spacing: 6, font: .footnote, padding: 12)
+                inventoryBar(spacing: 4, font: .caption, padding: 8)
             }
-            .font(.subheadline.weight(.semibold))
-            .imageScale(.small)
-            .foregroundStyle(Color(hex: 0x2A2118))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .padding(.horizontal, 16).frame(height: 44)
-            // Heller, fester Grund: Zahlen und Symbole sind auch nachts und vor buntem Himmel gut lesbar.
-            .linen(in: .capsule)
-            .fixedSize()
             .layoutPriority(1)
             .animation(.snappy, value: game.inventory)
             Spacer(minLength: 0)
@@ -383,6 +369,33 @@ struct GardenView: View {
             if !unfolded { albumButton }
         }
         .padding(.top, 8)
+    }
+
+    /// Vorrat: Futter und Sterne mit ganzen Zahlen in einer Leinen-Kapsel.
+    private func inventoryBar(spacing: CGFloat, font: Font, padding: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(game.availableFoods.filter { !$0.isSnack }) { kind in
+                HStack(spacing: 2) {
+                    Image(systemName: kind.symbol).foregroundStyle(kind.tint).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
+                    Text("\(game.inventory[kind])").monospacedDigit().contentTransition(.numericText())
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(game.inventory[kind]) \(kind.title)")
+            }
+            HStack(spacing: 2) {
+                Image(systemName: "star.fill").foregroundStyle(Color(hex: 0xE3A000)).shadow(color: .black.opacity(0.35), radius: 0.6, y: 0.6)
+                Text("\(game.inventory.sterne)").monospacedDigit().contentTransition(.numericText())
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(game.inventory.sterne) Sterne")
+        }
+        .font(font.weight(.semibold))
+        .imageScale(.small)
+        .foregroundStyle(MTheme.ink)
+        .lineLimit(1)
+        .fixedSize()                     // Zahlen nie abschneiden – ViewThatFits wählt die passende Größe
+        .padding(.horizontal, padding).frame(height: 44)
+        .linen(in: .capsule)
     }
 
     /// Dorfkarte: Tierhandlung, Baumarkt, Tierarzt, Edith, Feld und Marktplatz
