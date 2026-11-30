@@ -445,7 +445,7 @@ enum GardenRenderer {
                 // ein paar letzte vertrocknete Blätter
                 var rest = Path()
                 for j in 0..<(detailed ? 18 : 6) {
-                    let bx = x + (hash(k, j, 67) - 0.5) * crownW * 1.4, by = trunkTop - hash(k, j, 68) * crownH
+                    let bx = x + (hash(k, j, 67) - 0.5) * crownW * 1.1, by = base - h * (0.4 + hash(k, j, 68) * 0.45)
                     rest.addEllipse(in: CGRect(x: bx, y: by, width: 1.6 * unit, height: 1.2 * unit))
                 }
                 l.fill(rest, with: .color(tones[2].opacity(0.7)))
