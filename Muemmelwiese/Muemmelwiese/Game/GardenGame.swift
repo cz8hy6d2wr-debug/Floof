@@ -1447,7 +1447,7 @@ final class GardenGame {
             let c = screen(Self.hutch.x, Self.hutch.y)
             let s = scale(atY: Self.hutch.y) * 1.25
             let annex = save.home == .landhaus
-                ? CGRect(x: c.x + 20 * s, y: c.y - 106 * s, width: 68 * s, height: 40 * s)
+                ? CGRect(x: c.x + 58 * s, y: c.y - 56 * s, width: 68 * s, height: 44 * s)
                 : CGRect(x: c.x - 34 * s, y: c.y - 98 * s, width: 72 * s, height: 40 * s)
             if annex.contains(p) {
                 showsIndoorRoom = true
