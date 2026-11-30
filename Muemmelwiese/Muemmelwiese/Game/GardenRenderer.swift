@@ -45,6 +45,7 @@ enum GardenRenderer {
         drawHutch(game, &ctx, night: night)
         drawStationAddons(game, &ctx)
         EventRenderer.hutchDecoration(game, &ctx, time: time)
+        drawConservatoryGuests(game, &ctx, time: time)
         drawBed(game, &ctx, time: time)
 
         // Reihe für Reihe von hinten nach vorn: erst Dinge, dann die Halme der Reihe.
@@ -1047,6 +1048,48 @@ enum GardenRenderer {
         }
     }
 
+    /// Wo der Wintergarten auf dem Bildschirm steht (Landhaus oder Ausbau)
+    @MainActor
+    static func conservatoryRect(_ game: GardenGame) -> CGRect? {
+        let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
+        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        if game.save.home.hasConservatory { return CGRect(x: c.x + 20 * s, y: c.y - 42 * s, width: 40 * s, height: 42 * s) }
+        if game.stage(.wintergarten) > 0 { return CGRect(x: c.x + 46 * s, y: c.y - 40 * s, width: 30 * s, height: 40 * s) }
+        return nil
+    }
+
+    /// Kaninchen im Wintergarten sieht man durchs Glas liegen
+    @MainActor
+    static func drawConservatoryGuests(_ game: GardenGame, _ ctx: inout GraphicsContext, time: Double) {
+        guard let g = conservatoryRect(game) else { return }
+        let guests = game.conservatoryRabbits.prefix(3)
+        guard !guests.isEmpty else { return }
+        let s = game.scale(atY: GardenGame.hutch.y) * 0.55
+        for (i, r) in guests.enumerated() {
+            var pose = RabbitPose()
+            pose.eyesClosed = Int(time * 0.3 + Double(i)) % 3 != 0
+            pose.happy = true
+            pose.flop = i == 1
+            pose.breath = 1 + 0.03 * CGFloat(sin(time * 1.5 + Double(i)))
+            pose.coat = CGFloat(r.coatValue)
+            let p = CGPoint(x: g.minX + g.width * (0.22 + 0.3 * CGFloat(i)), y: g.maxY - 3 * s)
+            ctx.drawLayer { l in
+                l.clip(to: Path(g))
+                l.translateBy(x: p.x, y: p.y)
+                l.scaleBy(x: (i % 2 == 0 ? 1 : -1) * s * r.look.breed.bodyScale, y: s * r.look.breed.bodyScale)
+                rabbitShape(&l, look: r.look, pose: pose)
+            }
+        }
+        // Glas davor: leichter Schleier und Sprossen, damit sie wirklich drinnen sitzen
+        ctx.fill(Path(g), with: .color(Color(hex: 0xDDF0F8).opacity(0.22)))
+        var frame = Path()
+        for k in 0...4 {
+            let x = g.minX + CGFloat(k) * g.width / 4
+            frame.move(to: CGPoint(x: x, y: g.minY)); frame.addLine(to: CGPoint(x: x, y: g.maxY))
+        }
+        ctx.stroke(frame, with: .color(.white.opacity(0.85)), lineWidth: 1.4)
+    }
+
     @MainActor
     static func drawHutchWindow(_ game: GardenGame, _ ctx: inout GraphicsContext, night: CGFloat) {
         let s = game.scale(atY: GardenGame.hutch.y) * 1.25
@@ -1945,7 +1988,7 @@ enum GardenRenderer {
         let a = game.actors[r.id] ?? RabbitActor()
         let p = game.screen(r.x, r.y)
         let s = game.scale(atY: r.y) * r.look.breed.bodyScale * 1.12
-        if a.mode == .hide || r.isIndoors { return }
+        if a.mode == .hide || r.isAway { return }
         let pose = GardenRenderer.pose(for: r, actor: a, clock: game.clock)
         // Vermittlungsbereit: kleines Haus-Schild über dem Kopf
         if r.isReady {

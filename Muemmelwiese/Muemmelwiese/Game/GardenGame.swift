@@ -63,6 +63,8 @@ struct RabbitActor {
     var lookAt: Double = 0
     /// Ist auf dem Weg ins Innengehege
     var headingInside = false
+    /// Ist auf dem Weg in den Wintergarten
+    var headingConservatory = false
     var zzzAt: Double = 0
     /// Will mit diesem Kaninchen kuscheln
     var cuddleWith: UUID?
@@ -115,6 +117,8 @@ final class GardenGame {
     var plantingSlot: Int?
     /// Kaninhop-Parcours offen
     var showsParcours = false
+    /// Blick in den Wintergarten
+    var showsConservatory = false
     /// Wie viele Vollbild-Räume (Dorf, Pflegeraum, Innengehege) offen sind – solange ruht das Wiesen-Bild.
     var coverDepth = 0
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
@@ -214,6 +218,7 @@ final class GardenGame {
         refreshClock()
         if demo, GardenDemo.screen == "wish" { selectedID = save.rabbits.last?.id }
         if demo, GardenDemo.screen == "indoor" { showsIndoorRoom = true }
+        if demo, GardenDemo.screen == "wintergarten" { showsConservatory = true }
         for rabbit in save.rabbits { actors[rabbit.id] = RabbitActor() }
         if !demo { catchUp(seconds: Date.now.timeIntervalSince(save.lastSaved)) }
         if !demo { checkWinterSupplies() }
@@ -597,10 +602,32 @@ final class GardenGame {
             // Wieder warm → zurück auf die Wiese, wenn es draußen mild ist
             let hungry = !hasIndoor(.heuraufe) && r.hunger < 35 && r.warmthValue >= 70
             // Ganz warm → wieder raus auf die Wiese (bei Kälte kommen sie später von selbst zurück).
-            if r.warmthValue >= 99 || hungry {
+            let visiting = (r.visitUntil ?? .distantPast) > .now
+            if (r.warmthValue >= 99 && !visiting) || hungry {
                 r.indoors = nil
+                r.visitUntil = nil
                 r.x = Self.hutch.x + .random(in: 0.02...0.1)
                 r.y = Self.hutch.y + .random(in: 0.1...0.16)
+                a = RabbitActor()
+            }
+            save.rabbits[i] = r
+            actors[r.id] = a
+            return
+        }
+
+        // Im Wintergarten: sonnig, mild, ruhig – bleibt, solange es mag
+        if r.isInConservatory {
+            r.mood = min(100, r.mood + 0.02 * dt)
+            r.energy = min(100, r.energy + 0.12 * dt)
+            r.warmth = min(100, r.warmthValue + 0.25 * dt)
+            r.hunger = max(0, r.hunger - 0.012 * dt)
+            r.coat = max(0, r.coatValue - 0.002 * r.look.breed.coatCare * dt)
+            if (r.visitUntil ?? .distantPast) < .now || r.hunger < 30 {
+                r.conservatory = nil
+                r.visitUntil = nil
+                let door = conservatoryDoor
+                r.x = door.x + .random(in: -0.02...0.02)
+                r.y = door.y + .random(in: 0.04...0.08)
                 a = RabbitActor()
             }
             save.rabbits[i] = r
@@ -987,8 +1014,25 @@ final class GardenGame {
             a.timer = .random(in: 6...14)
             return
         }
+        // Einfach mal drinnen vorbeischauen – auch ohne zu frieren: Innengehege oder Wintergarten
+        if !r.isVisitor, !raining || roll < 0.5, Double.random(in: 0...1) < (isNight ? 0.03 : 0.06) {
+            let options = [stage(.innengehege) > 0 ? 1 : 0, hasConservatory ? 2 : 0].filter { $0 > 0 }
+            if let place = options.randomElement() {
+                // Im Winter und bei Regen lieber in den Wintergarten, nachts lieber ins Innengehege
+                a.mode = .wander
+                if place == 2 {
+                    a.headingConservatory = true
+                    a.goal = conservatoryDoor
+                } else {
+                    a.headingInside = true
+                    a.goal = CGPoint(x: Self.hutch.x - 0.02, y: Self.hutch.y + 0.05)
+                }
+                r.visitUntil = Date.now.addingTimeInterval(.random(in: 60...180))
+                return
+            }
+        }
         // Partner suchen die Nähe des anderen
-        if let pid = r.partner, roll < 0.32, let partner = save.rabbits.first(where: { $0.id == pid }), !partner.isIndoors {
+        if let pid = r.partner, roll < 0.32, let partner = save.rabbits.first(where: { $0.id == pid }), !partner.isAway {
             a.mode = .wander
             let side: Double = r.x < partner.x ? -1 : 1
             a.goal = clampToLawn(CGPoint(x: partner.x + side * 0.06, y: partner.y + .random(in: -0.01...0.01)))
@@ -998,7 +1042,7 @@ final class GardenGame {
         // Gegenseitiges Putzen: Freunde (besonders Partner) putzen sich das Fell – das stärkt die Bindung.
         if r.mood > 40, Double.random(in: 0...1) < (r.partner != nil ? 0.12 : 0.06) {
             let near = save.rabbits.filter {
-                !$0.isVisitor && !$0.isIndoors && $0.id != r.id && hypot($0.x - r.x, $0.y - r.y) < 0.35
+                !$0.isVisitor && !$0.isAway && $0.id != r.id && hypot($0.x - r.x, $0.y - r.y) < 0.35
                     && (actors[$0.id].map { [.idle, .groom, .flop, .graze].contains($0.mode) && !$0.isHopping } ?? false)
             }
             if let friend = near.first(where: { $0.id == r.partner }) ?? near.randomElement() {
@@ -1042,6 +1086,15 @@ final class GardenGame {
     }
 
     private func arrive(_ r: inout GardenRabbit, _ a: inout RabbitActor) {
+        if a.headingConservatory {
+            a.headingConservatory = false
+            if hasConservatory {
+                r.conservatory = true
+                if r.visitUntil == nil { r.visitUntil = Date.now.addingTimeInterval(.random(in: 60...180)) }
+                if selectedID == r.id { selectedID = nil }
+                return
+            }
+        }
         if a.headingInside {
             a.headingInside = false
             if indoorFree > 0 {
@@ -1135,7 +1188,7 @@ final class GardenGame {
         case .wander where a.groomWith != nil:
             let fid = a.groomWith!
             a.groomWith = nil
-            if let j = save.rabbits.firstIndex(where: { $0.id == fid }), !save.rabbits[j].isIndoors,
+            if let j = save.rabbits.firstIndex(where: { $0.id == fid }), !save.rabbits[j].isAway,
                hypot(save.rabbits[j].x - r.x, save.rabbits[j].y - r.y) < 0.12,
                var b = actors[fid], [.idle, .groom, .flop, .wander, .graze].contains(b.mode), !b.isHopping {
                 let len = Double.random(in: 6...11)
@@ -1152,7 +1205,7 @@ final class GardenGame {
         case .wander where a.cuddleWith != nil:
             let pid = a.cuddleWith!
             a.cuddleWith = nil
-            if let j = save.rabbits.firstIndex(where: { $0.id == pid }), !save.rabbits[j].isIndoors,
+            if let j = save.rabbits.firstIndex(where: { $0.id == pid }), !save.rabbits[j].isAway,
                hypot(save.rabbits[j].x - r.x, save.rabbits[j].y - r.y) < 0.12,
                var b = actors[pid], [.idle, .groom, .flop, .wander, .graze].contains(b.mode), !b.isHopping {
                 let len = Double.random(in: 9...16)
@@ -1467,7 +1520,7 @@ final class GardenGame {
 
     private func rabbitID(at p: CGPoint) -> UUID? {
         var best: (UUID, CGFloat)?
-        for r in save.rabbits where !r.isIndoors {
+        for r in save.rabbits where !r.isAway {
             let s = scale(atY: r.y) * r.look.breed.bodyScale * 1.2
             let c = screen(r.x, r.y)
             let center = CGPoint(x: c.x, y: c.y - 22 * s)
@@ -1478,6 +1531,11 @@ final class GardenGame {
     }
 
     private func tap(_ p: CGPoint) {
+        // Wintergarten antippen → hineingehen
+        if hasConservatory, let g = GardenRenderer.conservatoryRect(self), g.insetBy(dx: -6, dy: -10).contains(p) {
+            showsConservatory = true
+            return
+        }
         // Innengehege antippen → hineinschauen
         if stage(.innengehege) > 0 {
             let c = screen(Self.hutch.x, Self.hutch.y)
@@ -1860,6 +1918,13 @@ final class GardenGame {
     /// Plätze unter den Wärmelampen
     var indoorCapacity: Int { stage(.innengehege) * 2 }
     var indoorRabbits: [GardenRabbit] { save.rabbits.filter(\.isIndoors) }
+    var conservatoryRabbits: [GardenRabbit] { save.rabbits.filter(\.isInConservatory) }
+    var hasConservatory: Bool { stage(.wintergarten) > 0 || save.home.hasConservatory }
+    /// Tür des Wintergartens auf der Wiese (Weltkoordinaten)
+    var conservatoryDoor: CGPoint {
+        save.home.hasConservatory ? CGPoint(x: Self.hutch.x + 0.06, y: Self.hutch.y + 0.05)
+                                  : CGPoint(x: Self.hutch.x + 0.13, y: Self.hutch.y + 0.05)
+    }
     /// Kein Platzlimit: Sobald das Innengehege steht, passen alle hinein.
     var indoorFree: Int { stage(.innengehege) > 0 ? 999 : 0 }
 
@@ -2130,6 +2195,7 @@ final class GardenGame {
             r.mood = max(min(r.mood, 40), r.mood - t * 0.012)
             r.energy = t > 1800 ? max(r.energy, 85) : r.energy
             // Wärme: im Innengehege ganz warm, draußen kühlen sie bei Kälte aus – aber nie bis zur Erkältung.
+            if r.isInConservatory { r.conservatory = nil; r.visitUntil = nil }
             if r.isIndoors { r.warmth = 100 }
             else if coldness > 0 { r.warmth = max(min(r.warmthValue, 35), r.warmthValue - t * coldness * r.look.breed.coldSensitivity) }
             else { r.warmth = min(100, r.warmthValue + t * 0.03) }
@@ -2399,7 +2465,11 @@ final class GardenGame {
         // Innengehege mit Ausstattung; für das Bildschirmfoto wärmen sich zwei gerade auf
         s.upgrades = (s.upgrades ?? [:]).merging(["innengehege": 2]) { max($0, $1) }
         s.indoorItems = ["strohbett", "heuraufe", "wassernapf", "kuschelhoehle", "teppich", "lichterkette", "kraeutertopf"]
-        if GardenDemo.screen.hasPrefix("landhaus") { s.home = .landhaus }
+        if GardenDemo.screen.hasPrefix("landhaus") || GardenDemo.screen == "wintergarten" { s.home = .landhaus }
+        if GardenDemo.screen == "wintergarten" || GardenDemo.screen == "landhaus" {
+            let idx = s.rabbits.indices.filter { !s.rabbits[$0].isVisitor }.suffix(2)
+            for i in idx { s.rabbits[i].conservatory = true; s.rabbits[i].visitUntil = Date.now.addingTimeInterval(600) }
+        }
         if GardenDemo.screen == "indoor" {
             let idx = s.rabbits.indices.filter { !s.rabbits[$0].isVisitor }.prefix(3)
             for (n, i) in idx.enumerated() {

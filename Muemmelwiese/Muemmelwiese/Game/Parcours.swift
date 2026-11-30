@@ -165,7 +165,7 @@ struct ParcoursView: View {
 
     private var chooser: some View {
         let _ = game.hudTick
-        let athletes = game.residents.filter { !$0.isIndoors }
+        let athletes = game.residents.filter { !$0.isAway }
         return NavigationStack {
             List {
                 Section {

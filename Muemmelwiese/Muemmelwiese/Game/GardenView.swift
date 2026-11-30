@@ -106,6 +106,7 @@ struct GardenView: View {
         .fullScreenCover(isPresented: $showsMap) { TownMapView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsParcours }, set: { game.showsParcours = $0 })) { ParcoursView(game: game) }
+        .fullScreenCover(isPresented: Binding(get: { game.showsConservatory }, set: { game.showsConservatory = $0 })) { ConservatoryView(game: game) }
         .confirmationDialog("Was soll hier wachsen?", isPresented: Binding(get: { game.plantingSlot != nil }, set: { if !$0 { game.plantingSlot = nil } }),
                             titleVisibility: .visible) {
             ForEach(GardenCrop.all) { kind in

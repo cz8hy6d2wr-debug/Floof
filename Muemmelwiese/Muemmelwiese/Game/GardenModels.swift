@@ -760,6 +760,13 @@ struct GardenRabbit: Codable, Identifiable, Hashable {
     /// Liegt gerade im Innengehege unter einer Wärmelampe
     var indoors: Bool?
     var isIndoors: Bool { indoors == true }
+    /// Sitzt gerade im Wintergarten
+    var conservatory: Bool?
+    var isInConservatory: Bool { conservatory == true }
+    /// Freiwilliger Besuch drinnen: bis wann es bleiben möchte
+    var visitUntil: Date?
+    /// Nicht auf der Wiese (Innengehege oder Wintergarten)
+    var isAway: Bool { isIndoors || isInConservatory }
 
     /// Gesund genug für ein neues Zuhause
     var isHealthy: Bool { clawValue < 60 && teethValue < 60 && illness == nil }
