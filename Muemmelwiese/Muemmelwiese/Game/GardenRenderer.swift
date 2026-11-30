@@ -232,44 +232,42 @@ enum GardenRenderer {
             p.addLine(to: CGPoint(x: size.width, y: top + 10))
             p.closeSubpath()
             ctx.fill(p, with: .color(mix(hillColors[layer], Color(hex: 0x101A28), night * 0.3)))
+            if layer == 0 {
+                // Felder mit Hecken dazwischen – je Jahreszeit andere Farben
+                let fieldTones: [UInt32] = {
+                    switch season {
+                    case .fruehling: return [0x9BBF6A, 0x7FA758, 0xB9C97A, 0x8AAE5E]
+                    case .sommer: return [0xCDB86A, 0x8FAF5A, 0xD9C77E, 0x7E9F4E]
+                    case .herbst: return [0x9C7A52, 0xB89A5E, 0x7E8F4E, 0xA88A5A]
+                    case .winter: return [0xC9CCC4, 0xB7BCB2, 0xD6D8D0, 0xAFB4A8]
+                    }
+                }()
+                let fp = p
+                ctx.drawLayer { fl in
+                    fl.clip(to: fp)
+                    var hedges = Path()
+                    for f in 0..<9 {
+                        let x0 = size.width * (CGFloat(f) / 9) - 30 * unit, x1 = x0 + size.width / 9 + 60 * unit
+                        var band = Path()
+                        band.move(to: CGPoint(x: x0, y: top + 10)); band.addLine(to: CGPoint(x: x0 + 40 * unit, y: top - 90 * unit))
+                        band.addLine(to: CGPoint(x: x1 + 40 * unit, y: top - 90 * unit)); band.addLine(to: CGPoint(x: x1, y: top + 10))
+                        band.closeSubpath()
+                        let c = mix(mix(Color(hex: fieldTones[f % 4]), haze, 0.5), Color(hex: 0x101A28), night * 0.3)
+                        fl.fill(band, with: .color(c.opacity(0.75)))
+                        hedges.move(to: CGPoint(x: x0, y: top + 10)); hedges.addLine(to: CGPoint(x: x0 + 40 * unit, y: top - 90 * unit))
+                    }
+                    fl.stroke(hedges, with: .color(mix(Color(hex: 0x4E6B3E), haze, 0.45).opacity(0.8)), lineWidth: 1.6 * unit)
+                }
+            }
         }
 
-        // Baumreihe: viele Kronen, oben vom Licht getroffen, unten im Schatten
-        ctx.drawLayer { l in
-            if detailed { l.addFilter(.blur(radius: 0.6)) }
-            // Laub je Jahreszeit: frisch, satt, golden-rot, kahl
-            let leaf: (UInt32, UInt32, UInt32) = {
-                switch season {
-                case .fruehling: return (0x3A6B30, 0x5A9A40, 0x9CCB6A)
-                case .sommer: return (0x2F5A2C, 0x41753A, 0x6E9F4E)
-                case .herbst: return (0x6B3E22, 0xB2602A, 0xE3A23C)
-                case .winter: return (0x4A4238, 0x6B6155, 0x8F877C)
-                }
-            }()
-            let dark = mix(Color(hex: leaf.0), Color(hex: 0x0A1414), night * 0.3)
-            let mid = mix(Color(hex: leaf.1), Color(hex: 0x0F1C1C), night * 0.3)
-            let lit = mix(Color(hex: leaf.2), Color(hex: 0x16262A), night * 0.3)
-            var x: CGFloat = -10
-            var k = 0
-            while x < size.width + 20 {
-                let h = (22 + hash(k, 71) * 26 + (hash(k, 72) > 0.85 ? 22 : 0)) * unit
-                let w = (16 + hash(k, 73) * 16) * unit
-                let base = top - 6 * unit
-                // Krone aus vielen Laubbüscheln: unten dunkel, oben vom Licht getroffen
-                l.fill(Path(ellipseIn: CGRect(x: x - w * 0.8, y: base - h * 0.85, width: w * 1.6, height: h * 0.85)),
-                       with: .color(dark))
-                let tufts = detailed ? 22 : 10
-                for b in 0..<tufts {
-                    let u = hash(k, b, 74), v = hash(k, b, 75)
-                    let bx = x + (u - 0.5) * w * 1.7 * (0.6 + v * 0.4)
-                    let by = base - v * h
-                    let br = (4 + hash(k, b, 76) * 6) * unit * (1.1 - v * 0.4)
-                    let color = v > 0.62 ? lit : (v > 0.3 ? mid : dark)
-                    l.fill(Path(ellipseIn: CGRect(x: bx - br, y: by - br * 0.85, width: br * 2, height: br * 1.7)),
-                           with: .color(color.opacity(0.92)))
-                }
-                x += w * (1.1 + hash(k, 77) * 0.5)
-                k += 1
+        // Baumreihen: hinten klein und im Dunst, vorn groß und plastisch – mit Stamm, Ästen und Laub
+        let haze2 = mix(horizon, Color(hex: 0xA9BFCB), 0.4)
+        for row in 0..<2 {
+            ctx.drawLayer { l in
+                drawTreeRow(&l, width: size.width, base: top - (row == 0 ? 16 : 6) * unit, unit: unit * (row == 0 ? 0.72 : 1),
+                            season: season, night: night, haze: haze2, hazeAmount: row == 0 ? 0.45 : 0.08,
+                            detailed: detailed, seed: row == 0 ? 300 : 0)
             }
         }
 
@@ -337,6 +335,17 @@ enum GardenRenderer {
                 }
             }
         }
+        // großflächige Unregelmäßigkeit: sattere und trockenere Stellen
+        for k in 0..<(detailed ? 26 : 8) {
+            let fy = hash(k, 95)
+            let cy = top + (0.08 + fy * 0.92) * (size.height - top)
+            let cx = hash(k, 96) * size.width
+            let rx = (60 + hash(k, 97) * 120) * (0.5 + fy)
+            let warm = hash(k, 98) > 0.5
+            ctx.fill(Path(ellipseIn: CGRect(x: cx - rx, y: cy - rx * 0.28, width: rx * 2, height: rx * 0.56)),
+                     with: .radialGradient(Gradient(colors: [(warm ? Color(hex: 0xB7C46A) : Color(hex: 0x2F5E24)).opacity(0.16 * Double(1 - night * 0.6)), .clear]),
+                                           center: CGPoint(x: cx, y: cy), startRadius: 0, endRadius: rx))
+        }
         ctx.fill(darkDots, with: .color(mix(Color(hex: 0x3B6E2A), .black, night * 0.3).opacity(0.16)))
         ctx.fill(lightDots, with: .color(mix(Color(hex: 0xA9CF7C), .black, night * 0.3).opacity(0.14)))
         ctx.fill(soil, with: .color(mix(Color(hex: 0x7A6244), .black, night * 0.3).opacity(0.35)))
@@ -345,6 +354,128 @@ enum GardenRenderer {
         ctx.fill(Path(CGRect(x: 0, y: top - 4, width: size.width, height: (size.height - top) * 0.25)),
                  with: .linearGradient(Gradient(colors: [horizon.opacity(0.35 * Double(1 - night * 0.7)), .clear]),
                                        startPoint: CGPoint(x: 0, y: top - 4), endPoint: CGPoint(x: 0, y: top + (size.height - top) * 0.25)))
+    }
+
+    /// Eine Reihe Bäume: Laubbäume (Stamm, Äste, Krone aus vielen Blattbüscheln mit Licht von oben links),
+    /// dazwischen Pappeln und Nadelbäume. Im Winter kahle Äste. Wird nur in das Hintergrundbild gerendert.
+    static func drawTreeRow(_ l: inout GraphicsContext, width: CGFloat, base: CGFloat, unit: CGFloat, season: Season,
+                            night: CGFloat, haze: Color, hazeAmount: CGFloat, detailed: Bool, seed: Int) {
+        let leaf: (UInt32, UInt32, UInt32, UInt32) = {
+            switch season {
+            case .fruehling: return (0x2F5A26, 0x4A8236, 0x78AD4E, 0xB4D67A)
+            case .sommer: return (0x22441F, 0x35622C, 0x56853E, 0x8AB35E)
+            case .herbst: return (0x5A3418, 0x9A4E20, 0xCC7A2C, 0xEDB74A)
+            case .winter: return (0x3A332C, 0x51473C, 0x6E6356, 0x8E8478)
+            }
+        }()
+        func tone(_ h: UInt32) -> Color { mix(mix(Color(hex: h), haze, hazeAmount), Color(hex: 0x0B1416), night * 0.35) }
+        let tones = [tone(leaf.0), tone(leaf.1), tone(leaf.2), tone(leaf.3)]
+        let barkDark = tone(0x2E2219), barkLit = tone(0x6B5440)
+        let conifer = [tone(0x1C3322), tone(0x2B4A30), tone(0x41663F)]
+        var x: CGFloat = -14 * unit
+        var k = seed
+        while x < width + 30 * unit {
+            let kind = hash(k, 61)
+            let h = (34 + hash(k, 62) * 26) * unit
+            let w = (20 + hash(k, 63) * 14) * unit
+            // Schatten am Fuß
+            l.fill(Path(ellipseIn: CGRect(x: x - w * 0.7, y: base - 2 * unit, width: w * 1.4, height: 5 * unit)),
+                   with: .color(.black.opacity(0.18 * Double(1 - hazeAmount))))
+            if kind < 0.14 {
+                // Nadelbaum: gestufte, gezackte Etagen
+                let ch = h * 1.1
+                l.fill(Path(CGRect(x: x - 1.5 * unit, y: base - ch * 0.2, width: 3 * unit, height: ch * 0.2)), with: .color(barkDark))
+                for tier in 0..<5 {
+                    let t = CGFloat(tier) / 5
+                    let ty = base - ch * (0.12 + t * 0.8)
+                    let tw = w * 0.75 * (1 - t * 0.75)
+                    var p = Path()
+                    p.move(to: CGPoint(x: x, y: ty - ch * 0.26))
+                    let teeth = 6
+                    for j in 0...teeth {
+                        let u = CGFloat(j) / CGFloat(teeth)
+                        p.addLine(to: CGPoint(x: x + (u - 0.5) * tw * 2, y: ty + (j % 2 == 0 ? 0 : -3 * unit)))
+                    }
+                    p.closeSubpath()
+                    l.fill(p, with: .color(conifer[tier % 2]))
+                    // Licht auf der linken Seite
+                    var lit = Path()
+                    lit.move(to: CGPoint(x: x, y: ty - ch * 0.26)); lit.addLine(to: CGPoint(x: x - tw * 0.95, y: ty)); lit.addLine(to: CGPoint(x: x - tw * 0.2, y: ty))
+                    lit.closeSubpath()
+                    l.fill(lit, with: .color(conifer[2].opacity(0.55)))
+                }
+                x += w * 0.9
+                k += 1
+                continue
+            }
+            let poplar = kind < 0.26
+            let crownW = poplar ? w * 0.45 : w
+            let crownH = poplar ? h * 1.05 : h * 0.72
+            let trunkTop = base - h * (poplar ? 0.2 : 0.34)
+            // Stamm mit Rinde (links Licht, rechts Schatten)
+            var trunk = Path()
+            trunk.move(to: CGPoint(x: x - 2.4 * unit, y: base)); trunk.addLine(to: CGPoint(x: x - 1.3 * unit, y: trunkTop))
+            trunk.addLine(to: CGPoint(x: x + 1.3 * unit, y: trunkTop)); trunk.addLine(to: CGPoint(x: x + 2.4 * unit, y: base))
+            trunk.closeSubpath()
+            l.fill(trunk, with: .linearGradient(Gradient(colors: [barkLit, barkDark]), startPoint: CGPoint(x: x - 2.4 * unit, y: 0), endPoint: CGPoint(x: x + 2.4 * unit, y: 0)))
+            // Äste in die Krone
+            var branches = Path()
+            let nb = season == .winter ? 7 : 4
+            for j in 0..<nb {
+                let side: CGFloat = j % 2 == 0 ? -1 : 1
+                let sy = trunkTop + CGFloat(j) * 2 * unit
+                let ex = x + side * crownW * (0.35 + hash(k, j, 64) * 0.4)
+                let ey = trunkTop - crownH * (0.25 + hash(k, j, 65) * 0.45)
+                branches.move(to: CGPoint(x: x, y: sy))
+                branches.addQuadCurve(to: CGPoint(x: ex, y: ey), control: CGPoint(x: x + side * crownW * 0.12, y: (sy + ey) / 2))
+                if season == .winter {
+                    // feine Zweige
+                    for t in 0..<3 {
+                        let fx = x + (ex - x) * (0.5 + CGFloat(t) * 0.2), fy = sy + (ey - sy) * (0.5 + CGFloat(t) * 0.2)
+                        branches.move(to: CGPoint(x: fx, y: fy))
+                        branches.addLine(to: CGPoint(x: fx + side * 4 * unit, y: fy - 6 * unit * (1 + hash(k, j * 3 + t, 66))))
+                    }
+                }
+            }
+            l.stroke(branches, with: .color(barkDark), style: StrokeStyle(lineWidth: (season == .winter ? 1.1 : 1.6) * unit, lineCap: .round))
+            if season == .winter && !poplar {
+                // ein paar letzte vertrocknete Blätter
+                var rest = Path()
+                for j in 0..<(detailed ? 18 : 6) {
+                    let bx = x + (hash(k, j, 67) - 0.5) * crownW * 1.4, by = trunkTop - hash(k, j, 68) * crownH
+                    rest.addEllipse(in: CGRect(x: bx, y: by, width: 1.6 * unit, height: 1.2 * unit))
+                }
+                l.fill(rest, with: .color(tones[2].opacity(0.7)))
+                x += w * (1.0 + hash(k, 69) * 0.4)
+                k += 1
+                continue
+            }
+            // Krone: Lappen aus vielen kleinen Blattbüscheln, Licht von oben links
+            let center = CGPoint(x: x, y: trunkTop - crownH * 0.45)
+            var paths = [Path(), Path(), Path(), Path()]
+            let lobes = poplar ? 5 : 7
+            let dabs = detailed ? 70 : 14
+            for lb in 0..<lobes {
+                let la = Double(lb) / Double(lobes) * 2 * .pi + Double(hash(k, lb, 70))
+                let lc = CGPoint(x: center.x + CGFloat(cos(la)) * crownW * 0.42, y: center.y + CGFloat(sin(la)) * crownH * 0.32)
+                let lr = crownW * (0.42 + hash(k, lb, 71) * 0.18)
+                // dunkler Kern des Lappens
+                paths[0].addEllipse(in: CGRect(x: lc.x - lr, y: lc.y - lr * 0.85, width: lr * 2, height: lr * 1.7))
+                for d in 0..<dabs {
+                    let u = hash(k, lb * 97 + d, 72) * 2 - 1, v = hash(k, lb * 97 + d, 73) * 2 - 1
+                    guard u * u + v * v < 1 else { continue }
+                    let px = lc.x + u * lr, py = lc.y + v * lr * 0.85
+                    // Licht: oben links hell, unten rechts dunkel
+                    let light = (-(px - center.x) / crownW * 0.6 - (py - center.y) / crownH * 1.1) + (hash(k, lb * 97 + d, 74) - 0.5) * 0.5
+                    let idx = light > 0.55 ? 3 : (light > 0.1 ? 2 : (light > -0.35 ? 1 : 0))
+                    let dr = (1.2 + hash(k, lb * 97 + d, 75) * 1.6) * unit
+                    paths[idx].addEllipse(in: CGRect(x: px - dr, y: py - dr * 0.7, width: dr * 2, height: dr * 1.4))
+                }
+            }
+            for (i, p) in paths.enumerated() { l.fill(p, with: .color(tones[i])) }
+            x += w * (poplar ? 0.7 : 1.0) * (0.85 + hash(k, 69) * 0.45)
+            k += 1
+        }
     }
 
     /// Was sich bewegt: Sterne funkeln, Wolken ziehen.
@@ -373,15 +504,22 @@ enum GardenRenderer {
             let x = CGFloat((Double(hash(k, 7)) * Double(span) + time * speed).truncatingRemainder(dividingBy: Double(span))) - 150
             let y = top * (0.1 + hash(k, 8) * 0.42)
             let w = (80 + hash(k, 10) * 90) * (0.7 + y / top * 0.5)
-            var lower = Path(), upper = Path()
+            // weiche Ballen: unten grauer Schatten, oben von der Sonne beschienen, Ränder laufen aus
             for p in 0..<7 {
                 let px = x + w * (CGFloat(p) / 6)
                 let ph = w * (0.18 + hash(k, p, 11) * 0.22) * (1 - abs(CGFloat(p) - 3) / 5)
-                upper.addEllipse(in: CGRect(x: px - ph, y: y - ph * 1.2, width: ph * 2, height: ph * 1.7))
-                lower.addEllipse(in: CGRect(x: px - ph * 1.1, y: y - ph * 0.5, width: ph * 2.2, height: ph * 1.2))
+                let lc = CGPoint(x: px, y: y - ph * 0.1)
+                ctx.fill(Path(ellipseIn: CGRect(x: px - ph * 1.25, y: y - ph * 0.7, width: ph * 2.5, height: ph * 1.5)),
+                         with: .radialGradient(Gradient(colors: [shadow.opacity(0.75), shadow.opacity(0)]), center: lc, startRadius: ph * 0.3, endRadius: ph * 1.25))
             }
-            ctx.fill(lower, with: .color(shadow.opacity(0.8)))
-            ctx.fill(upper, with: .color(light.opacity(0.92)))
+            for p in 0..<7 {
+                let px = x + w * (CGFloat(p) / 6)
+                let ph = w * (0.18 + hash(k, p, 11) * 0.22) * (1 - abs(CGFloat(p) - 3) / 5)
+                let uc = CGPoint(x: px - ph * 0.15, y: y - ph * 0.55)
+                ctx.fill(Path(ellipseIn: CGRect(x: px - ph * 1.15, y: y - ph * 1.6, width: ph * 2.3, height: ph * 2)),
+                         with: .radialGradient(Gradient(colors: [light.opacity(0.95), light.opacity(0.7), light.opacity(0)]),
+                                               center: uc, startRadius: 0, endRadius: ph * 1.15))
+            }
         }
     }
 
