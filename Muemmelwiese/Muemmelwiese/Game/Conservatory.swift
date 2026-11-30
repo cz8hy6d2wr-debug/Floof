@@ -166,6 +166,10 @@ enum ConservatoryRenderer {
                 l.rotate(by: .radians(sin(time * 0.8 + Double(i)) * 0.03))
                 GardenRenderer.herbBunch(&l, seed: i * 31 + 5, leaf: Color(hex: pl.3), style: pl.2, flower: i == 1 ? Color(hex: 0xF2C230) : nil)
             }
+            // Topfrand vor den Stängeln (verdeckt das Bastband des Kräuterbüschels)
+            ctx.fill(Path(roundedRect: CGRect(x: p.x - 18 * u, y: p.y - 30 * u, width: 36 * u, height: 8 * u), cornerRadius: 2 * u),
+                     with: .color(Color(hex: 0xB55B33)))
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 15 * u, y: p.y - 31 * u, width: 30 * u, height: 4 * u)), with: .color(Color(hex: 0x4A3020)))
         }
 
         // Weidenkorb mit Kissen
