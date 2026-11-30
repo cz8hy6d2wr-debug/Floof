@@ -193,7 +193,7 @@ final class GardenGame {
         isDemo = demo
         if demo {
             save = Self.demoSave()
-            fixedHour = GardenDemo.screen == "night" ? 22.5 : 10.5
+            fixedHour = GardenDemo.screen == "night" || GardenDemo.screen == "landhaus-nacht" ? 22.5 : 10.5
         } else if let loaded = Self.loadFromDisk() {
             save = loaded
         } else {
@@ -2310,6 +2310,7 @@ final class GardenGame {
         // Innengehege mit Ausstattung; für das Bildschirmfoto wärmen sich zwei gerade auf
         s.upgrades = (s.upgrades ?? [:]).merging(["innengehege": 2]) { max($0, $1) }
         s.indoorItems = ["strohbett", "heuraufe", "wassernapf", "kuschelhoehle", "teppich", "lichterkette", "kraeutertopf"]
+        if GardenDemo.screen.hasPrefix("landhaus") { s.home = .landhaus }
         if GardenDemo.screen == "indoor" {
             let idx = s.rabbits.indices.filter { !s.rabbits[$0].isVisitor }.prefix(3)
             for (n, i) in idx.enumerated() {
