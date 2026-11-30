@@ -1837,15 +1837,24 @@ enum GardenRenderer {
                    with: .radialGradient(Gradient(colors: [.black.opacity(0.18), .clear]),
                                          center: CGPoint(x: 12, y: -18), startRadius: 0, endRadius: 10))
             furTexture(&l, rect: CGRect(x: -34, y: -35, width: 54, height: 34), look: look, pal: pal, seed: seed, count: 60)
+            // Randlicht oben am Rücken: das Fell fängt das Licht
+            l.stroke(body, with: .linearGradient(Gradient(colors: [mix(pal.main, .white, 0.55).opacity(0.55), .clear]),
+                                                 startPoint: CGPoint(x: 0, y: -36), endPoint: CGPoint(x: 0, y: -22)),
+                     lineWidth: 4)
+            // weiche Verschattung unten und hinten (Volumen)
+            l.fill(Path(ellipseIn: CGRect(x: -40, y: -20, width: 30, height: 24)),
+                   with: .radialGradient(Gradient(colors: [pal.shade.opacity(0.18), .clear]),
+                                         center: CGPoint(x: -30, y: -6), startRadius: 0, endRadius: 16))
             // Schatten am Boden
             l.fill(Path(CGRect(x: -40, y: -7, width: 70, height: 8)),
                    with: .linearGradient(Gradient(colors: [.clear, .black.opacity(0.18)]),
                                          startPoint: CGPoint(x: 0, y: -7), endPoint: CGPoint(x: 0, y: 0)))
         }
-        ctx.stroke(body, with: .color(pal.shade.opacity(0.3)), lineWidth: 0.7)
-        // flauschige Fellkante statt harter Linie
-        ctx.stroke(body, with: .color(mix(pal.main, .white, 0.1).opacity(0.9)),
-                   style: StrokeStyle(lineWidth: look.breed == .rex ? 0.8 : 1.8, lineCap: .round, dash: [0.5, 1.7]))
+        ctx.stroke(body, with: .color(pal.shade.opacity(0.22)), lineWidth: 0.6)
+        // Fellkante: einzelne Haare stehen über die Kontur hinaus (Rex: kurz und samtig)
+        let edgeLen: CGFloat = look.breed == .rex ? 0.9 : (look.breed == .angora ? 3.4 : 1.9)
+        ctx.stroke(edgeFur(length: edgeLen, seed: 1), with: .color(mix(pal.main, pal.shade, 0.25).opacity(0.85)), lineWidth: 0.6)
+        ctx.stroke(edgeFur(length: edgeLen * 0.8, seed: 2), with: .color(mix(pal.main, .white, 0.25).opacity(0.75)), lineWidth: 0.5)
         // Verfilztes Fell: zottelige, abstehende Büschel. Frisch gebürstet: seidiger Glanz.
         if pose.coat < 40 {
             let messy = (40 - pose.coat) / 40
@@ -1960,6 +1969,63 @@ enum GardenRenderer {
         return path
     }
 
+    /// Fellstriche, die wie echtes Fell nach hinten und an den Flanken nach unten wachsen.
+    private static func flowFur(in r: CGRect, count: Int, seed: Int, length: CGFloat) -> Path {
+        let key = "flow|\(seed)|\(count)|\(r.minX),\(r.minY),\(r.width),\(r.height)|\(length)"
+        if let cached = furCache[key] { return cached }
+        var p = Path()
+        for k in 0..<count {
+            let x = r.minX + hash(seed, k, 31) * r.width
+            let y = r.minY + hash(seed, k, 32) * r.height
+            let yn = (y - r.minY) / max(r.height, 1)
+            // oben fast waagrecht nach hinten, an der Flanke zunehmend nach unten
+            let a = CGFloat.pi + 0.12 + yn * 0.85 + (hash(seed, k, 33) - 0.5) * 0.35
+            let len = length * (0.6 + hash(seed, k, 34) * 0.8)
+            p.move(to: CGPoint(x: x, y: y))
+            p.addQuadCurve(to: CGPoint(x: x + cos(a) * len, y: y + sin(a) * len),
+                           control: CGPoint(x: x + cos(a - 0.3) * len * 0.55, y: y + sin(a - 0.3) * len * 0.55))
+        }
+        if furCache.count > 400 { furCache.removeAll() }
+        furCache[key] = p
+        return p
+    }
+
+    /// Haare entlang der oberen Körperkontur, nach außen gerichtet (einmal berechnet je Länge).
+    private static func edgeFur(length: CGFloat, seed: Int) -> Path {
+        let key = "edge|\(length)|\(seed)"
+        if let cached = furCache[key] { return cached }
+        // obere Kontur des Körpers (Brust → Rücken → Hinterteil) als kubische Abschnitte
+        let segs: [(CGPoint, CGPoint, CGPoint, CGPoint)] = [
+            (CGPoint(x: 14, y: -18), CGPoint(x: 11, y: -24), CGPoint(x: 5, y: -29), CGPoint(x: -2, y: -30)),
+            (CGPoint(x: -2, y: -30), CGPoint(x: -10, y: -36), CGPoint(x: -18, y: -36), CGPoint(x: -24, y: -31)),
+            (CGPoint(x: -24, y: -31), CGPoint(x: -31, y: -27), CGPoint(x: -33, y: -19), CGPoint(x: -32, y: -11)),
+        ]
+        var p = Path()
+        var k = 0
+        for (a, b, c, d) in segs {
+            for i in 0..<22 {
+                let t = (CGFloat(i) + hash(seed, k, 41) * 0.8) / 22
+                let mt = 1 - t
+                let pt = CGPoint(x: mt*mt*mt*a.x + 3*mt*mt*t*b.x + 3*mt*t*t*c.x + t*t*t*d.x,
+                                 y: mt*mt*mt*a.y + 3*mt*mt*t*b.y + 3*mt*t*t*c.y + t*t*t*d.y)
+                let tan = CGPoint(x: 3*mt*mt*(b.x-a.x) + 6*mt*t*(c.x-b.x) + 3*t*t*(d.x-c.x),
+                                  y: 3*mt*mt*(b.y-a.y) + 6*mt*t*(c.y-b.y) + 3*t*t*(d.y-c.y))
+                let tl = max(hypot(tan.x, tan.y), 0.001)
+                // Normale nach außen (Kontur läuft gegen den Uhrzeigersinn) und etwas nach hinten geneigt
+                var nx = tan.y / tl, ny = -tan.x / tl
+                nx = nx * 0.7 - 0.5; ny = ny * 0.85
+                let nl = max(hypot(nx, ny), 0.001)
+                let len = length * (0.5 + hash(seed, k, 42))
+                p.move(to: CGPoint(x: pt.x - nx / nl * 0.6, y: pt.y - ny / nl * 0.6))
+                p.addQuadCurve(to: CGPoint(x: pt.x + nx / nl * len, y: pt.y + ny / nl * len),
+                               control: CGPoint(x: pt.x + nx / nl * len * 0.4 - 0.4, y: pt.y + ny / nl * len * 0.5))
+                k += 1
+            }
+        }
+        furCache[key] = p
+        return p
+    }
+
     private static func buildFurPath(in r: CGRect, count: Int, seed: Int, length: CGFloat, angle: CGFloat) -> Path {
         var p = Path()
         for k in 0..<count {
@@ -1985,8 +2051,10 @@ enum GardenRenderer {
             l.stroke(furPath(in: rect, count: count * 2, seed: seed, length: 9, angle: 2.2), with: .color(pal.shade.opacity(0.28)), lineWidth: 0.8)
             l.stroke(furPath(in: rect, count: count, seed: seed &+ 9, length: 9, angle: 2.0), with: .color(.white.opacity(0.3)), lineWidth: 0.9)
         default:
-            l.stroke(furPath(in: rect, count: count, seed: seed), with: .color(pal.shade.opacity(0.3)), lineWidth: 0.7)
-            l.stroke(furPath(in: rect, count: count / 2, seed: seed &+ 9), with: .color(.white.opacity(0.18)), lineWidth: 0.7)
+            // Drei Lagen wie echtes Fell: dunkle Unterwolle, Deckhaar, helle Haarspitzen – alle in Wuchsrichtung nach hinten
+            l.stroke(flowFur(in: rect, count: count * 2, seed: seed, length: 3.6), with: .color(pal.shade.opacity(0.24)), lineWidth: 0.55)
+            l.stroke(flowFur(in: rect, count: count * 2, seed: seed &+ 4, length: 4.2), with: .color(mix(pal.main, pal.shade, 0.15).opacity(0.5)), lineWidth: 0.5)
+            l.stroke(flowFur(in: rect, count: count, seed: seed &+ 9, length: 3), with: .color(mix(pal.main, .white, 0.45).opacity(0.35)), lineWidth: 0.45)
         }
         // Wildfarbene Kaninchen haben gesprenkeltes ("geticktes") Fell.
         if look.fur == .wildfarben || look.fur == .sand || look.fur == .silber {
@@ -2161,12 +2229,24 @@ enum GardenRenderer {
             f.fill(Path(ellipseIn: CGRect(x: 9.5, y: -2.5, width: 8.5, height: 8)),
                    with: .color(mix(look.pattern == .russe ? pal.spot : pal.main, pal.belly, 0.55).opacity(0.4)))
             f.fill(Path(ellipseIn: CGRect(x: -14, y: 4, width: 30, height: 12)), with: .color(pal.shade.opacity(0.22)))
-            f.stroke(furPath(in: CGRect(x: -12, y: -12, width: 22, height: 20), count: 20, seed: seed &+ 3, length: 3, angle: 2.9),
-                     with: .color(pal.shade.opacity(0.25)), lineWidth: 0.6)
+            f.stroke(furPath(in: CGRect(x: -12, y: -12, width: 28, height: 20), count: 46, seed: seed &+ 3, length: 2.6, angle: 3.05),
+                     with: .color(pal.shade.opacity(0.22)), lineWidth: 0.45)
+            f.stroke(furPath(in: CGRect(x: -10, y: -12, width: 24, height: 12), count: 24, seed: seed &+ 7, length: 2.2, angle: 3.1),
+                     with: .color(mix(pal.main, .white, 0.45).opacity(0.32)), lineWidth: 0.4)
+            // Licht auf Stirn und Nasenrücken, Schatten unterm Kiefer
+            f.fill(Path(ellipseIn: CGRect(x: -2, y: -13, width: 18, height: 9)),
+                   with: .radialGradient(Gradient(colors: [.white.opacity(0.22), .clear]), center: CGPoint(x: 6, y: -9), startRadius: 0, endRadius: 9))
+            // Schnurrhaarpolster mit feinen Punkten
+            var pads = Path()
+            for k in 0..<7 {
+                let px = 12.5 + hash(seed, k, 51) * 4, py = 1 + hash(seed, k, 52) * 4
+                pads.addEllipse(in: CGRect(x: px - 0.3, y: py - 0.3, width: 0.6, height: 0.6))
+            }
+            f.fill(pads, with: .color(pal.shade.opacity(0.45)))
         }
-        h.stroke(head, with: .color(pal.shade.opacity(0.3)), lineWidth: 0.7)
-        h.stroke(head, with: .color(pal.main.opacity(0.85)),
-                 style: StrokeStyle(lineWidth: look.breed == .rex ? 0.6 : 1.3, lineCap: .round, dash: [0.4, 1.6]))
+        h.stroke(head, with: .color(pal.shade.opacity(0.22)), lineWidth: 0.6)
+        h.stroke(head, with: .color(mix(pal.main, .white, 0.15).opacity(0.7)),
+                 style: StrokeStyle(lineWidth: look.breed == .rex ? 0.5 : 1.1, lineCap: .round, dash: [0.3, 1.3]))
 
         // Auge mit hellem Augenring
         let eye = CGPoint(x: 4.5, y: -3.5)
@@ -2192,11 +2272,26 @@ enum GardenRenderer {
             h.fill(Path(ellipseIn: iris), with: .radialGradient(Gradient(colors: [inner, outer]),
                                                                center: CGPoint(x: eye.x + 0.9, y: eye.y + 1.4),
                                                                startRadius: 0, endRadius: 4.6))
-            h.fill(Path(ellipseIn: CGRect(x: eye.x - 1.9, y: eye.y - 1.8, width: 3.8, height: 4)), with: .color(.black.opacity(0.8)))
+            // feine Irisstruktur (Strahlen) und dunkler Rand
+            var rays = Path()
+            for k in 0..<12 {
+                let a = Double(k) / 12 * 2 * .pi
+                rays.move(to: CGPoint(x: eye.x + CGFloat(cos(a)) * 1.9, y: eye.y + CGFloat(sin(a)) * 2))
+                rays.addLine(to: CGPoint(x: eye.x + CGFloat(cos(a)) * 3.6, y: eye.y + CGFloat(sin(a)) * 3.8))
+            }
+            h.stroke(rays, with: .color(mix(inner, .white, 0.3).opacity(0.28)), lineWidth: 0.35)
+            h.stroke(Path(ellipseIn: iris.insetBy(dx: 0.2, dy: 0.2)), with: .color(outer.opacity(0.9)), lineWidth: 0.6)
+            h.fill(Path(ellipseIn: CGRect(x: eye.x - 1.9, y: eye.y - 1.8, width: 3.8, height: 4)), with: .color(.black.opacity(0.85)))
+            // Wölbung: oben Schatten vom Lid, unten weiches Licht
+            h.fill(Path(ellipseIn: iris), with: .linearGradient(Gradient(colors: [.black.opacity(0.35), .clear, .white.opacity(0.12)]),
+                                                               startPoint: CGPoint(x: eye.x, y: iris.minY), endPoint: CGPoint(x: eye.x, y: iris.maxY)))
             var lid = Path()
             lid.addArc(center: eye, radius: 4.1, startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
             h.stroke(lid, with: .color(Color(hex: 0x1F1009).opacity(0.6)), lineWidth: 1.1)
-            h.fill(Path(ellipseIn: CGRect(x: eye.x + 0.2, y: eye.y - 3.2, width: 2.6, height: 2.4)), with: .color(.white))
+            // Spiegelung eines Fensters: kleines helles Rechteck mit Sprosse, dazu ein weicher Schein
+            h.fill(Path(roundedRect: CGRect(x: eye.x + 0.1, y: eye.y - 3.3, width: 2.6, height: 2.3), cornerRadius: 0.6), with: .color(.white.opacity(0.95)))
+            h.stroke(Path { p in p.move(to: CGPoint(x: eye.x + 1.4, y: eye.y - 3.3)); p.addLine(to: CGPoint(x: eye.x + 1.4, y: eye.y - 1)) },
+                     with: .color(Color(hex: 0x3A2A20).opacity(0.35)), lineWidth: 0.3)
             h.fill(Path(ellipseIn: CGRect(x: eye.x - 2.4, y: eye.y + 1.1, width: 1.2, height: 1.2)), with: .color(.white.opacity(0.6)))
             // Wimpern am oberen Lidrand
             var lashes = Path()
@@ -2220,7 +2315,14 @@ enum GardenRenderer {
         nose.addQuadCurve(to: CGPoint(x: n.x + 1.1, y: n.y - 1.3), control: CGPoint(x: n.x - 0.4, y: n.y - 2.4))
         nose.addLine(to: CGPoint(x: n.x - 0.1, y: n.y + 1.2))
         nose.closeSubpath()
-        h.fill(nose, with: .color(Color(hex: 0xD48592)))
+        h.fill(nose, with: .linearGradient(Gradient(colors: [Color(hex: 0xE3A0AA), Color(hex: 0xC27482)]),
+                                           startPoint: CGPoint(x: n.x, y: n.y - 2), endPoint: CGPoint(x: n.x, y: n.y + 1.2)))
+        // Nasenlöcher
+        var nostrils = Path()
+        nostrils.move(to: CGPoint(x: n.x - 1.6, y: n.y - 0.9)); nostrils.addQuadCurve(to: CGPoint(x: n.x - 0.4, y: n.y + 0.2), control: CGPoint(x: n.x - 1.4, y: n.y))
+        nostrils.move(to: CGPoint(x: n.x + 0.9, y: n.y - 1.1)); nostrils.addQuadCurve(to: CGPoint(x: n.x + 0.1, y: n.y + 0.2), control: CGPoint(x: n.x + 0.8, y: n.y - 0.2))
+        h.stroke(nostrils, with: .color(Color(hex: 0x7A3A44).opacity(0.7)), lineWidth: 0.35)
+        h.fill(Path(ellipseIn: CGRect(x: n.x - 1, y: n.y - 2, width: 1.2, height: 0.7)), with: .color(.white.opacity(0.35)))
         var mouth = Path()
         mouth.move(to: CGPoint(x: n.x - 0.1, y: n.y + 1.2))
         mouth.addQuadCurve(to: CGPoint(x: n.x - 2.4, y: n.y + 4.2), control: CGPoint(x: n.x + 0.2, y: n.y + 3.4))
@@ -2239,7 +2341,16 @@ enum GardenRenderer {
                                       control: CGPoint(x: n.x + 3, y: y0 - 1.5 + CGFloat(k)))
             }
         }
-        h.stroke(whiskers, with: .color((darkFur ? Color.white : Color(hex: 0x4A3A30)).opacity(0.45)), lineWidth: 0.45)
+        // verjüngt: am Ansatz kräftiger, zur Spitze fein
+        h.stroke(whiskers, with: .color((darkFur ? Color.white : Color(hex: 0x4A3A30)).opacity(0.18)), lineWidth: 0.7)
+        h.stroke(whiskers, with: .color((darkFur ? Color.white : Color(hex: 0x4A3A30)).opacity(0.5)), lineWidth: 0.3)
+        // Augenbrauen-Tasthaare
+        var brows = Path()
+        for k in 0..<2 {
+            brows.move(to: CGPoint(x: 5 + CGFloat(k), y: -8))
+            brows.addQuadCurve(to: CGPoint(x: 10 + CGFloat(k) * 2, y: -14 - CGFloat(k)), control: CGPoint(x: 7, y: -12))
+        }
+        h.stroke(brows, with: .color((darkFur ? Color.white : Color(hex: 0x4A3A30)).opacity(0.3)), lineWidth: 0.3)
 
         // Widder: vorderes Schlappohr vor dem Kopf
         if lop {
@@ -2281,10 +2392,30 @@ enum GardenRenderer {
                 q.closeSubpath()
                 l.fill(q, with: .linearGradient(Gradient(colors: [inner.opacity(0.95), inner.opacity(0.55)]),
                                                 startPoint: CGPoint(x: 0, y: -3), endPoint: CGPoint(x: 0, y: -L)))
+                // Gegenlicht: zur Spitze hin heller und wärmer
+                l.fill(q, with: .radialGradient(Gradient(colors: [Color(hex: 0xFFC9C9).opacity(0.45), .clear]),
+                                                center: CGPoint(x: 0, y: -L * 0.6), startRadius: 0, endRadius: L * 0.45))
                 var vein = Path()
                 vein.move(to: CGPoint(x: 0.2, y: -5))
                 vein.addQuadCurve(to: CGPoint(x: -0.4, y: -L * 0.72), control: CGPoint(x: -1.6, y: -L * 0.4))
-                l.stroke(vein, with: .color(Color(hex: 0xB8606E).opacity(0.35)), lineWidth: 0.5)
+                // Verästelungen
+                for k in 0..<3 {
+                    let t = 0.35 + CGFloat(k) * 0.14
+                    let sx = -0.9 + CGFloat(k) * 0.1, sy = -L * t
+                    vein.move(to: CGPoint(x: sx, y: sy))
+                    vein.addQuadCurve(to: CGPoint(x: sx + (k % 2 == 0 ? 2.4 : -2.2), y: sy - L * 0.12), control: CGPoint(x: sx + (k % 2 == 0 ? 1.4 : -1.2), y: sy - L * 0.04))
+                }
+                l.stroke(vein, with: .color(Color(hex: 0xB8606E).opacity(0.4)), lineWidth: 0.4)
+                // feiner Haarsaum innen an den Ohrrändern
+                var hairs = Path()
+                for k in 0..<10 {
+                    let t = 0.15 + CGFloat(k) / 12
+                    let side: CGFloat = k % 2 == 0 ? -1 : 1
+                    let ex = side * W * (0.26 - t * 0.12), ey = -L * t
+                    hairs.move(to: CGPoint(x: ex, y: ey))
+                    hairs.addLine(to: CGPoint(x: ex - side * 1.6, y: ey - 1.2))
+                }
+                l.stroke(hairs, with: .color(.white.opacity(0.45)), lineWidth: 0.35)
             }
             if hanging {
                 var fold = Path()
