@@ -66,6 +66,11 @@ struct RabbitActor {
     var zzzAt: Double = 0
     /// Will mit diesem Kaninchen kuscheln
     var cuddleWith: UUID?
+    /// Bürste: Punkt auf dem Körper (Kaninchen-Koordinaten), Strichrichtung und Zeitpunkt
+    var brushAt: CGPoint?
+    var brushDir: CGFloat = -1
+    var brushClock: Double = -10
+    var brushTrail: [CGPoint] = []
     /// Will diesem Kaninchen das Fell putzen
     var groomWith: UUID?
     var fxAt: Double = 0
@@ -1570,8 +1575,27 @@ final class GardenGame {
         if a.mode == .wander { a.goal = nil; a.mode = .idle }
         a.timer = max(a.timer, 1)
         brushDistance += distance
-        if Double.random(in: 0...1) < 0.35 {
-            burst(.fluff, at: CGPoint(x: p.x + .random(in: -8...8), y: p.y - 6), count: 1, color: r.look.fur.main)
+        // Wo auf dem Körper die Bürste gerade ist – in Kaninchen-Koordinaten (wie beim Zeichnen)
+        let sp = screen(r.x, r.y)
+        let sc = scale(atY: r.y) * r.look.breed.bodyScale * 1.12
+        let local = CGPoint(x: (p.x - sp.x) / (sc * a.facing), y: (p.y - sp.y) / sc)
+        if let prev = a.brushAt, hypot(local.x - prev.x, local.y - prev.y) > 0.6 {
+            a.brushDir = local.x < prev.x ? -1 : 1
+        }
+        a.brushAt = local
+        a.brushClock = clock
+        a.brushTrail.append(local)
+        if a.brushTrail.count > 14 { a.brushTrail.removeFirst(a.brushTrail.count - 14) }
+        // Lose Wolle: verfilztes Fell gibt viel her, glänzendes kaum noch
+        let looseness = max(0.08, (100 - r.coatValue) / 100)
+        if Double.random(in: 0...1) < 0.25 + 0.5 * looseness {
+            let n = r.coatValue < 50 ? 2 : 1
+            for _ in 0..<n {
+                particles.append(GardenParticle(kind: .fluff, p: CGPoint(x: p.x + .random(in: -10...10), y: p.y - .random(in: 2...10)),
+                                                v: CGVector(dx: .random(in: -18...18) - a.facing * 10, dy: .random(in: -28 ... -8)),
+                                                life: 1.8, maxLife: 1.8, spin: .random(in: -3...3),
+                                                color: r.look.fur.main, gravity: 14))
+            }
         }
         if brushDistance > 34 {
             brushDistance = 0

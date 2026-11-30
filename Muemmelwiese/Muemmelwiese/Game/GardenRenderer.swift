@@ -19,6 +19,11 @@ struct RabbitPose {
     var flop = false
     var breath: CGFloat = 1
     var nose: CGFloat = 0
+    /// Bürste: Punkt, Richtung, Spur und wie frisch (1 = gerade eben, 0 = vorbei)
+    var brushAt: CGPoint?
+    var brushDir: CGFloat = -1
+    var brushFresh: CGFloat = 0
+    var brushTrail: [CGPoint] = []
 }
 
 /// Zeichnet den Garten in einen `Canvas`. Alles ist Vektorgrafik – keine Bilddateien.
@@ -1655,6 +1660,14 @@ enum GardenRenderer {
         }
         pose.breath = 1 + 0.018 * CGFloat(sin(clock * (a.mode == .sleep ? 2 : 3.4)))
         let petted = a.pettedUntil > clock
+        // Bürsten-Spur verblasst innerhalb von 1,2 Sekunden
+        let brushAge = clock - a.brushClock
+        if brushAge < 1.2 {
+            pose.brushAt = a.brushAt
+            pose.brushDir = a.brushDir
+            pose.brushFresh = CGFloat(1 - brushAge / 1.2)
+            pose.brushTrail = a.brushTrail
+        }
         switch a.mode {
         case .graze, .eat:
             pose.headDown = 1
@@ -1921,6 +1934,7 @@ enum GardenRenderer {
             l.fill(Path(ellipseIn: CGRect(x: -40, y: -20, width: 30, height: 24)),
                    with: .radialGradient(Gradient(colors: [pal.shade.opacity(0.18), .clear]),
                                          center: CGPoint(x: -30, y: -6), startRadius: 0, endRadius: 16))
+            if pose.brushAt != nil { brushedFur(&l, pose: pose, pal: pal, bodyLength: look.breed.bodyLength / pose.stretch) }
             // Schatten am Boden
             l.fill(Path(CGRect(x: -40, y: -7, width: 70, height: 8)),
                    with: .linearGradient(Gradient(colors: [.clear, .black.opacity(0.18)]),
@@ -1938,6 +1952,11 @@ enum GardenRenderer {
                        style: StrokeStyle(lineWidth: 3 + 5 * messy, lineCap: .round, dash: [0.8, 2.6 - messy]))
             ctx.stroke(furPath(in: CGRect(x: -32, y: -33, width: 48, height: 30), count: 18, seed: 77, length: 6, angle: 1.6),
                        with: .color(pal.shade.opacity(0.35 * messy)), lineWidth: 1.1)
+        } else if pose.coat < 70 {
+            // etwas zerzaust: vereinzelt abstehende Haarbüschel
+            let ruff = (70 - pose.coat) / 30
+            ctx.stroke(furPath(in: CGRect(x: -30, y: -33, width: 44, height: 26), count: 14, seed: 91, length: 4.5, angle: 1.9),
+                       with: .color(pal.shade.opacity(0.28 * ruff)), lineWidth: 0.8)
         } else if pose.coat > 90 {
             var sheen = Path()
             sheen.move(to: CGPoint(x: -24, y: -27))
@@ -1995,6 +2014,49 @@ enum GardenRenderer {
             ctx.fill(Path(roundedRect: CGRect(x: hc.x + 4, y: hc.y + 4 + pose.groom * 2, width: 7, height: 4.5), cornerRadius: 2.2),
                      with: .color(pawColor))
         }
+    }
+
+    /// Fell unter der Bürste: Haare legen sich in Strichrichtung, dahinter bleibt eine glänzende Spur,
+    /// vor der Bürste schiebt sich das Fell kurz auf. Alles verblasst sanft, wenn die Bürste weg ist.
+    private static func brushedFur(_ l: inout GraphicsContext, pose: RabbitPose, pal: Palette, bodyLength: CGFloat) {
+        guard let at = pose.brushAt else { return }
+        let f = pose.brushFresh
+        let dir = pose.brushDir
+        // in Körper-Koordinaten (der Körper ist in x um die Rassenlänge gestreckt)
+        func local(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x / max(bodyLength, 0.5), y: p.y) }
+        let c = local(at)
+        // 1) Glanzspur entlang des Strichs
+        let trail = pose.brushTrail.map(local)
+        if trail.count > 1 {
+            var path = Path()
+            path.move(to: trail[0])
+            for p in trail.dropFirst() { path.addLine(to: p) }
+            l.stroke(path, with: .color(.white.opacity(0.22 * Double(f))), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            l.stroke(path, with: .color(mix(pal.main, .white, 0.6).opacity(0.35 * Double(f))), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        }
+        // 2) Gekämmte Haare: liegen glatt in Strichrichtung, nah an der Bürste am deutlichsten
+        var combed = Path(), lifted = Path()
+        for k in 0..<34 {
+            let ang = Double(k) / 34 * 2 * .pi
+            let rr = CGFloat(2 + Double(k % 5) * 1.6)
+            let px = c.x + CGFloat(cos(ang)) * rr * 1.3, py = c.y + CGFloat(sin(ang)) * rr * 0.8
+            let len: CGFloat = 4.5 - rr * 0.25
+            if CGFloat(cos(ang)) * dir < 0.2 {
+                // hinter der Bürste: glatt gekämmt
+                combed.move(to: CGPoint(x: px, y: py))
+                combed.addQuadCurve(to: CGPoint(x: px - dir * len, y: py + 0.6), control: CGPoint(x: px - dir * len * 0.5, y: py - 0.3))
+            } else {
+                // vor der Bürste: Haare richten sich kurz auf und werden mitgeschoben
+                lifted.move(to: CGPoint(x: px, y: py))
+                lifted.addQuadCurve(to: CGPoint(x: px + dir * len * 0.4, y: py - len * 0.8), control: CGPoint(x: px + dir * len * 0.1, y: py - len * 0.5))
+            }
+        }
+        l.stroke(combed, with: .color(mix(pal.main, .white, 0.35).opacity(0.75 * Double(f))), lineWidth: 0.6)
+        l.stroke(combed, with: .color(pal.shade.opacity(0.25 * Double(f))), lineWidth: 0.35)
+        l.stroke(lifted, with: .color(mix(pal.main, pal.shade, 0.3).opacity(0.8 * Double(f))), lineWidth: 0.55)
+        // 3) leichte Mulde unter den Borsten
+        l.fill(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 2.5, width: 12, height: 5)),
+               with: .radialGradient(Gradient(colors: [pal.shade.opacity(0.18 * Double(f)), .clear]), center: c, startRadius: 0, endRadius: 6))
     }
 
     /// Flauschiger Rand aus Fellbüscheln (Angora, Löwenkopf).
