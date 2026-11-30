@@ -83,6 +83,7 @@ extension HomeStyle {
         case .holzstall: 1
         case .cottage: 3
         case .pilzhaus: 6
+        case .landhaus: 8
         case .schloss: 10
         }
     }

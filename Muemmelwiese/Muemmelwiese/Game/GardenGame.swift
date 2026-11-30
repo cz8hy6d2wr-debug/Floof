@@ -586,7 +586,7 @@ final class GardenGame {
         // Bedürfnisse
         if !r.isVisitor {
             let p = r.personality
-            let warm = season == .winter && stage(.wintergarten) > 0
+            let warm = season == .winter && (stage(.wintergarten) > 0 || save.home.hasConservatory)
             let hungerRate = (p == .verfressen ? 0.03 : 0.02) * season.appetite * (isFreezing ? 1.15 : 1) * (warm ? 0.8 : 1)
             var moodRate = (p == .verspielt ? 0.018 : 0.012) * (warm ? 0.7 : 1)
             if r.hunger < 30 { moodRate *= 2 }

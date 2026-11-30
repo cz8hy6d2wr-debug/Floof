@@ -911,6 +911,7 @@ struct HomePortrait: View {
         case .holzstall: "house.fill"
         case .cottage: "house.lodge.fill"
         case .pilzhaus: "circle.hexagongrid.fill"
+        case .landhaus: "sun.haze.fill"
         case .schloss: "building.columns.fill"
         }
     }
@@ -920,6 +921,7 @@ struct HomePortrait: View {
         case .holzstall: Color(hex: 0xB4503F)
         case .cottage: Color(hex: 0x4F86C6)
         case .pilzhaus: Color(hex: 0xE0392F)
+        case .landhaus: Color(hex: 0x4E9A6E)
         case .schloss: Color(hex: 0x5B5FA8)
         }
     }

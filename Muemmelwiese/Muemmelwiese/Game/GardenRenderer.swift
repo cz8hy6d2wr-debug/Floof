@@ -495,6 +495,7 @@ enum GardenRenderer {
         case .holzstall: return CGRect(x: c.x - 36 * s, y: c.y - 46 * s, width: 18 * s, height: 16 * s)
         case .cottage: return CGRect(x: c.x - 36 * s, y: c.y - 46 * s, width: 20 * s, height: 20 * s)
         case .pilzhaus: return CGRect(x: c.x - 22 * s, y: c.y - 40 * s, width: 14 * s, height: 14 * s)
+        case .landhaus: return CGRect(x: c.x - 42 * s, y: c.y - 44 * s, width: 16 * s, height: 16 * s)
         case .schloss: return CGRect(x: c.x - 7 * s, y: c.y - 56 * s, width: 14 * s, height: 18 * s)
         }
     }
@@ -605,6 +606,76 @@ enum GardenRenderer {
                 ctx.fill(Path(ellipseIn: CGRect(x: fx - 2.5 * s, y: box.minY - 4 * s, width: 5 * s, height: 5 * s)),
                          with: .color(k % 2 == 0 ? Color(hex: 0xF27A9B) : Color(hex: 0xF7D154)))
             }
+
+        case .landhaus:
+            // Weiß verputztes Landhaus mit Ziegeldach, rechts ein Wintergarten aus Glas
+            let w = 74 * s, h = 58 * s
+            let body = CGRect(x: c.x - 54 * s, y: c.y - h, width: w, height: h)
+            // Schornstein
+            ctx.fill(Path(CGRect(x: body.minX + 12 * s, y: body.minY - 36 * s, width: 10 * s, height: 26 * s)), with: .color(Color(hex: 0x9C5B48)))
+            ctx.fill(Path(roundedRect: body, cornerRadius: 2 * s), with: .linearGradient(Gradient(colors: [Color(hex: 0xF6F0E4), Color(hex: 0xE4D8C4)]),
+                                                                                       startPoint: CGPoint(x: body.minX, y: body.minY), endPoint: CGPoint(x: body.minX, y: body.maxY)))
+            // Fachwerk-Balken
+            var beams = Path()
+            beams.move(to: CGPoint(x: body.minX, y: body.minY + 20 * s)); beams.addLine(to: CGPoint(x: body.maxX, y: body.minY + 20 * s))
+            beams.move(to: CGPoint(x: body.minX + 4 * s, y: body.minY)); beams.addLine(to: CGPoint(x: body.minX + 4 * s, y: body.maxY))
+            beams.move(to: CGPoint(x: body.maxX - 4 * s, y: body.minY)); beams.addLine(to: CGPoint(x: body.maxX - 4 * s, y: body.maxY))
+            beams.move(to: CGPoint(x: body.minX + 4 * s, y: body.minY + 20 * s)); beams.addLine(to: CGPoint(x: body.minX + 24 * s, y: body.minY))
+            ctx.stroke(beams, with: .color(Color(hex: 0x7A5230)), lineWidth: 3 * s)
+            var roof = Path()
+            roof.move(to: CGPoint(x: body.minX - 10 * s, y: body.minY + 5 * s))
+            roof.addLine(to: CGPoint(x: body.midX, y: body.minY - 34 * s))
+            roof.addLine(to: CGPoint(x: body.maxX + 10 * s, y: body.minY + 5 * s))
+            roof.closeSubpath()
+            ctx.fill(roof, with: .color(Color(hex: 0xB0523A)))
+            var tiles = Path()
+            for k in 1..<5 {
+                let t = CGFloat(k) / 5
+                let y = body.minY + 5 * s - t * 39 * s
+                let half = (w / 2 + 10 * s) * (1 - t)
+                tiles.move(to: CGPoint(x: body.midX - half, y: y)); tiles.addLine(to: CGPoint(x: body.midX + half, y: y))
+            }
+            ctx.stroke(tiles, with: .color(Color(hex: 0x8A3D2A)), lineWidth: 1.4 * s)
+            // Tür
+            let door = archDoor(center: body.maxX - 20 * s, ground: c.y, width: 22 * s, height: 32 * s)
+            ctx.fill(door, with: .color(Color(hex: 0x5E7A4A)))
+            ctx.fill(archDoor(center: body.maxX - 20 * s, ground: c.y, width: 14 * s, height: 20 * s), with: .color(hole))
+            // Fenster mit Läden
+            ctx.fill(Path(roundedRect: win.insetBy(dx: -2 * s, dy: -2 * s), cornerRadius: 1.5 * s), with: .color(.white))
+            ctx.fill(Path(roundedRect: win, cornerRadius: 1 * s), with: .color(Color(hex: 0x5D6E86)))
+            ctx.fill(Path(CGRect(x: win.minX - 7 * s, y: win.minY, width: 5 * s, height: win.height)), with: .color(Color(hex: 0x5E7A4A)))
+            ctx.fill(Path(CGRect(x: win.maxX + 2 * s, y: win.minY, width: 5 * s, height: win.height)), with: .color(Color(hex: 0x5E7A4A)))
+            // Wintergarten: Glas, weiße Sprossen, Pflanzen drinnen, Glasdach
+            let g = CGRect(x: body.maxX, y: c.y - 42 * s, width: 40 * s, height: 42 * s)
+            ctx.fill(Path(g), with: .linearGradient(Gradient(colors: [Color(hex: 0xE3F3FA).opacity(0.8), Color(hex: 0xBFE0EE).opacity(0.6)]),
+                                                    startPoint: CGPoint(x: g.minX, y: g.minY), endPoint: CGPoint(x: g.maxX, y: g.maxY)))
+            // warmes Licht drinnen bei Nacht
+            ctx.fill(Path(g), with: .color(Color(hex: 0xFFC56E).opacity(0.45 * Double(night))))
+            // Pflanzen
+            for k in 0..<4 {
+                let px = g.minX + 7 * s + CGFloat(k) * 9 * s
+                ctx.fill(Path(CGRect(x: px - 3 * s, y: g.maxY - 7 * s, width: 6 * s, height: 7 * s)), with: .color(Color(hex: 0xC2643C)))
+                ctx.fill(Path(ellipseIn: CGRect(x: px - 5 * s, y: g.maxY - 17 * s - CGFloat(k % 2) * 4 * s, width: 10 * s, height: 12 * s)),
+                         with: .color(k % 2 == 0 ? Color(hex: 0x4E8A3A) : Color(hex: 0x6BA84F)))
+            }
+            var frame = Path()
+            for k in 0...4 {
+                let x = g.minX + CGFloat(k) * g.width / 4
+                frame.move(to: CGPoint(x: x, y: g.minY)); frame.addLine(to: CGPoint(x: x, y: g.maxY))
+            }
+            frame.move(to: CGPoint(x: g.minX, y: g.minY + 16 * s)); frame.addLine(to: CGPoint(x: g.maxX, y: g.minY + 16 * s))
+            ctx.stroke(frame, with: .color(.white), lineWidth: 1.8 * s)
+            var glassRoof = Path()
+            glassRoof.move(to: CGPoint(x: g.minX, y: g.minY - 12 * s))
+            glassRoof.addLine(to: CGPoint(x: g.maxX + 3 * s, y: g.minY))
+            glassRoof.addLine(to: CGPoint(x: g.minX, y: g.minY))
+            glassRoof.closeSubpath()
+            ctx.fill(glassRoof, with: .color(Color(hex: 0xD3ECF6).opacity(0.85)))
+            ctx.stroke(glassRoof, with: .color(.white), lineWidth: 1.6 * s)
+            // Spiegelung im Glas
+            var glint = Path()
+            glint.move(to: CGPoint(x: g.minX + 4 * s, y: g.maxY - 4 * s)); glint.addLine(to: CGPoint(x: g.minX + 16 * s, y: g.minY + 18 * s))
+            ctx.stroke(glint, with: .color(.white.opacity(0.5 * (1 - Double(night)))), lineWidth: 2 * s)
 
         case .pilzhaus:
             let stem = CGRect(x: c.x - 32 * s, y: c.y - 54 * s, width: 64 * s, height: 54 * s)
@@ -725,7 +796,7 @@ enum GardenRenderer {
         }
 
         // Wintergarten: Glasanbau rechts am Haus
-        if game.stage(.wintergarten) > 0 {
+        if game.stage(.wintergarten) > 0, !game.save.home.hasConservatory {
             let g = CGRect(x: c.x + 46 * s, y: c.y - 40 * s, width: 30 * s, height: 40 * s)
             ctx.fill(Path(g), with: .linearGradient(Gradient(colors: [Color(hex: 0xDDF0F8).opacity(0.75), Color(hex: 0xB8DCEB).opacity(0.55)]),
                                                     startPoint: CGPoint(x: g.minX, y: g.minY), endPoint: CGPoint(x: g.maxX, y: g.maxY)))
@@ -745,7 +816,7 @@ enum GardenRenderer {
         // Gehege-Anbau: Freilaufgehege mit Holzpfosten und Drahtgitter, je Stufe länger
         let pens = game.stage(.gehege)
         if pens > 0 {
-            let x0 = c.x + (game.stage(.wintergarten) > 0 ? 80 : 50) * s
+            let x0 = c.x + (game.stage(.wintergarten) > 0 || game.save.home.hasConservatory ? 80 : 50) * s
             let w = (26 + CGFloat(pens) * 16) * s, h = 16 * s
             let base = c.y + 2 * s
             ctx.fill(Path(CGRect(x: x0, y: base - 4 * s, width: w, height: 8 * s)), with: .color(Color(hex: 0x6FA548).opacity(0.5)))

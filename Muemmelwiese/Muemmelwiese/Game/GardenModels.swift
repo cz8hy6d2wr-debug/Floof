@@ -676,7 +676,7 @@ struct GardenDecor: Codable, Identifiable, Hashable {
 }
 
 enum HomeStyle: String, Codable, CaseIterable, Identifiable {
-    case holzstall, cottage, pilzhaus, schloss
+    case holzstall, cottage, pilzhaus, landhaus, schloss
     var id: String { rawValue }
 
     var title: String {
@@ -684,13 +684,16 @@ enum HomeStyle: String, Codable, CaseIterable, Identifiable {
         case .holzstall: "Holzstall"
         case .cottage: "Blaues Häuschen"
         case .pilzhaus: "Pilzhaus"
+        case .landhaus: "Landhaus mit Wintergarten"
         case .schloss: "Hasenschloss"
         }
     }
 
-    var capacity: Int { [4, 6, 8, 10][HomeStyle.allCases.firstIndex(of: self)!] }
-    var price: Int { [0, 150, 400, 900][HomeStyle.allCases.firstIndex(of: self)!] }
-    var cozy: Int { [0, 8, 16, 30][HomeStyle.allCases.firstIndex(of: self)!] }
+    var capacity: Int { [4, 6, 8, 9, 10][HomeStyle.allCases.firstIndex(of: self)!] }
+    var price: Int { [0, 150, 400, 650, 900][HomeStyle.allCases.firstIndex(of: self)!] }
+    var cozy: Int { [0, 8, 16, 22, 30][HomeStyle.allCases.firstIndex(of: self)!] }
+    /// Hat einen eigenen Wintergarten (zählt wie der Ausbau „Wintergarten“)
+    var hasConservatory: Bool { self == .landhaus }
 }
 
 // MARK: - Gespeicherter Zustand
