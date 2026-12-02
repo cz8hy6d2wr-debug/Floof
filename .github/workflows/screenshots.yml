@@ -102,6 +102,18 @@ jobs:
             xcrun simctl io "$UDID" screenshot "shots/muemmelwiese-$screen.png" >/dev/null
             echo "📸 muemmelwiese-$screen"
           done
+          # Normaler Start wie auf dem iPhone (ohne Vorführmodus): erst frisch, dann mit gespeichertem Spielstand
+          for run in erster zweiter; do
+            xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE" -AppleLanguages "(de)" -AppleLocale de_DE || echo "START FEHLGESCHLAGEN ($run)"
+            sleep 14
+            xcrun simctl io "$UDID" screenshot "shots/muemmelwiese-echt-$run-start.png" >/dev/null || true
+            if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then echo "LÄUFT ($run)"; else echo "ABGESTÜRZT ($run)"; fi
+          done
+          echo "---- Absturzberichte ----"
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i muemmel | head -3); do
+            echo "== $f"; head -c 9000 ~/Library/Logs/DiagnosticReports/$f; echo
+          done
           xcrun simctl shutdown "$UDID"
           # Aufgeklappt (iPad mini als Ersatz für das 4:3-Innendisplay)
           UDID=$(xcrun simctl list devices available -j | python3 -c "
