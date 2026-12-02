@@ -143,7 +143,10 @@ extension GardenGame {
                                         decorOwned: DecorKind.allCases.contains { save.stock($0) > 0 })
         // Festtage: eine Extra-Aufgabe zum Sammeln
         if activeEvent != nil {
-            save.quests?.append(GardenQuest(goal: .sammeln, target: 8, stars: 30 + level * 2, xp: 30 + level * 4))
+            // erst die Aufgabe bauen, dann anhängen – sonst greift „level“ während des Schreibens auf den Spielstand zu (Absturz)
+            let lvl = level
+            let extra = GardenQuest(goal: .sammeln, target: 8, stars: 30 + lvl * 2, xp: 30 + lvl * 4)
+            save.quests = (save.quests ?? []) + [extra]
         }
         hudTick &+= 1
     }
