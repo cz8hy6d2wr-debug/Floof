@@ -226,7 +226,7 @@ struct GardenView: View {
                 // Bei einem Fest wird es in der Leiste eng – dann nur Symbol und Temperatur.
                 if game.activeEvent == nil { Text(kind.title).foregroundStyle(.secondary) }
             }
-            if game.activeEvent == nil {
+            if game.activeEvent == nil || game.weatherKind == nil {
                 Image(systemName: game.season.symbol).foregroundStyle(MTheme.leaf)
                     .accessibilityLabel(game.season.title)
             }
