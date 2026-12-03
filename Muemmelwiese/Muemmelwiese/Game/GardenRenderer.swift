@@ -914,9 +914,7 @@ enum GardenRenderer {
         let lamps = game.stage(.innengehege)
         if lamps > 0 {
             // Beim Landhaus steht das Haus weiter links und hat ein hohes Dach – der Anbau rückt nach rechts hinter den Wintergarten.
-            let b = game.save.home == .landhaus
-                ? CGRect(x: c.x + 62 * s, y: c.y - 41 * s, width: 60 * s, height: 24 * s)
-                : CGRect(x: c.x - 30 * s, y: c.y - 86 * s, width: 64 * s, height: 26 * s)
+            let b = CGRect(x: c.x + (stationLayout(game).annexX ?? 62) * s, y: c.y - 41 * s, width: 60 * s, height: 24 * s)
             ctx.fill(Path(b), with: .color(Color(hex: 0xC99A6B)))
             var roofPath = Path()
             roofPath.move(to: CGPoint(x: b.minX - 4 * s, y: b.minY + 1 * s)); roofPath.addLine(to: CGPoint(x: b.midX, y: b.minY - 10 * s))
@@ -966,7 +964,7 @@ enum GardenRenderer {
         // Gehege-Anbau: Freilaufgehege mit Holzpfosten und Drahtgitter, je Stufe länger
         let pens = game.stage(.gehege)
         if pens > 0 {
-            let x0 = c.x + (game.stage(.wintergarten) > 0 || game.save.home.hasConservatory ? 80 : 50) * s
+            let x0 = c.x + stationLayout(game).penX * s
             let w = (26 + CGFloat(pens) * 16) * s, h = 16 * s
             let base = c.y + 2 * s
             ctx.fill(Path(CGRect(x: x0, y: base - 4 * s, width: w, height: 8 * s)), with: .color(Color(hex: 0x6FA548).opacity(0.5)))
@@ -1019,9 +1017,7 @@ enum GardenRenderer {
 
         // Quarantäne-Box: kleine weiße Hütte mit rotem Kreuz, etwas dahinter
         if game.stage(.quarantaene) > 0 {
-            let q = game.save.home == .landhaus
-                ? CGRect(x: c.x + 126 * s, y: c.y - 35 * s, width: 24 * s, height: 18 * s)
-                : CGRect(x: c.x - 40 * s, y: c.y - 72 * s, width: 24 * s, height: 18 * s)
+            let q = CGRect(x: c.x + stationLayout(game).quarantineX * s, y: c.y - 35 * s, width: 24 * s, height: 18 * s)
             ctx.fill(Path(roundedRect: q, cornerRadius: 2 * s), with: .color(Color(hex: 0xF4F1EA)))
             var roof = Path()
             roof.move(to: CGPoint(x: q.minX - 3 * s, y: q.minY)); roof.addLine(to: CGPoint(x: q.midX, y: q.minY - 9 * s))
@@ -1046,6 +1042,20 @@ enum GardenRenderer {
             ctx.fill(box, with: .color(Color(hex: 0x2E2E2E)))
             ctx.fill(Path(CGRect(x: p.x - 13 * s, y: p.y - 40 * s, width: 2 * s, height: 20 * s)), with: .color(Color(hex: 0xFFF6DE)))
         }
+    }
+
+    /// Anordnung der Anbauten rechts vom Haus, in Einheiten von `hutchScale` ab der Hausmitte:
+    /// erst der Wintergarten, dann das Innengehege, dann die Quarantäne-Box – alle auf dem Boden.
+    struct StationLayout { var annexX: CGFloat?; var quarantineX: CGFloat; var penX: CGFloat; var rightEdge: CGFloat }
+
+    @MainActor
+    static func stationLayout(_ game: GardenGame) -> StationLayout {
+        var x: CGFloat = game.save.home == .landhaus ? 62 : (game.stage(.wintergarten) > 0 ? 80 : 52)
+        var annex: CGFloat?
+        if game.stage(.innengehege) > 0 { annex = x; x += 64 }
+        let quarantine = x
+        if game.stage(.quarantaene) > 0 { x += 28 }
+        return StationLayout(annexX: annex, quarantineX: quarantine, penX: x, rightEdge: x)
     }
 
     /// Wo der Wintergarten auf dem Bildschirm steht (Landhaus oder Ausbau)

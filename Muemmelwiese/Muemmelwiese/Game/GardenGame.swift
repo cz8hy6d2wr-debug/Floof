@@ -1917,7 +1917,7 @@ final class GardenGame {
     var houseRect: CGRect {
         let c = screen(Self.hutch.x, Self.hutch.y)
         let s = hutchScale
-        let right: CGFloat = save.home == .landhaus ? (stage(.innengehege) > 0 ? 124 : 64) : (hasConservatory ? 80 : 56)
+        let right = max(56, GardenRenderer.stationLayout(self).rightEdge)
         let top: CGFloat = save.home == .landhaus ? 100 : 104
         return CGRect(x: c.x - 70 * s, y: c.y - top * s, width: (70 + right) * s, height: (top + 8) * s)
     }
