@@ -436,7 +436,7 @@ enum EventRenderer {
     static func hutchDecoration(_ game: GardenGame, _ ctx: inout GraphicsContext, time: Double) {
         guard let event = game.activeEvent else { return }
         let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         let left = CGPoint(x: c.x - 46 * s, y: c.y - 56 * s), right = CGPoint(x: c.x + 46 * s, y: c.y - 56 * s)
         var cord = Path()
         cord.move(to: left)

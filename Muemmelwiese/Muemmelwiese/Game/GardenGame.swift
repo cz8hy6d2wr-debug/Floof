@@ -119,6 +119,8 @@ final class GardenGame {
     var showsParcours = false
     /// Blick in den Wintergarten
     var showsConservatory = false
+    /// Menü „Dein Haus“ nach Antippen des Hauses
+    var showsHouseMenu = false
     /// Wie viele Vollbild-Räume (Dorf, Pflegeraum, Innengehege) offen sind – solange ruht das Wiesen-Bild.
     var coverDepth = 0
     /// Gerade aufgenommenes Foto (Polaroid-Ansicht)
@@ -253,7 +255,9 @@ final class GardenGame {
     /// Im Querformat stehen die Werkzeuge rechts – dorthin laufen die Tiere nicht.
     var maxX: Double { isLandscape ? min(0.94, 1 - Double(110 / max(size.width, 1))) : 0.94 }
 
-    static let hutch = CGPoint(x: 0.14, y: 0.02)
+    static let hutch = CGPoint(x: 0.19, y: 0.02)
+    /// Maßstab für Haus und Anbauten (das Haus steht groß hinten auf der Wiese)
+    var hutchScale: CGFloat { scale(atY: Self.hutch.y) * 1.25 * 1.45 }
     static let bedRect = CGRect(x: 0.64, y: 0.0, width: 0.31, height: 0.11)
     static func slotCenter(_ i: Int) -> CGPoint { CGPoint(x: 0.69 + Double(i % 3) * 0.105, y: i < 3 ? 0.032 : 0.082) }
 
@@ -1531,22 +1535,11 @@ final class GardenGame {
     }
 
     private func tap(_ p: CGPoint) {
-        // Wintergarten antippen → hineingehen
-        if hasConservatory, let g = GardenRenderer.conservatoryRect(self), g.insetBy(dx: -6, dy: -10).contains(p) {
-            showsConservatory = true
+        // Haus antippen (samt Innengehege und Wintergarten) → Haus-Menü
+        if houseRect.contains(p) {
+            showsHouseMenu = true
+            light.impactOccurred()
             return
-        }
-        // Innengehege antippen → hineinschauen
-        if stage(.innengehege) > 0 {
-            let c = screen(Self.hutch.x, Self.hutch.y)
-            let s = scale(atY: Self.hutch.y) * 1.25
-            let annex = save.home == .landhaus
-                ? CGRect(x: c.x + 58 * s, y: c.y - 56 * s, width: 68 * s, height: 44 * s)
-                : CGRect(x: c.x - 34 * s, y: c.y - 98 * s, width: 72 * s, height: 40 * s)
-            if annex.contains(p) {
-                showsIndoorRoom = true
-                return
-            }
         }
         if let id = rabbitID(at: p), let i = index(of: id) {
             var r = save.rabbits[i]
@@ -1920,10 +1913,21 @@ final class GardenGame {
     var indoorRabbits: [GardenRabbit] { save.rabbits.filter(\.isIndoors) }
     var conservatoryRabbits: [GardenRabbit] { save.rabbits.filter(\.isInConservatory) }
     var hasConservatory: Bool { stage(.wintergarten) > 0 || save.home.hasConservatory }
+    /// Tippfläche für das Haus mit allen Anbauten (großzügig, damit man es sicher trifft)
+    var houseRect: CGRect {
+        let c = screen(Self.hutch.x, Self.hutch.y)
+        let s = hutchScale
+        let right: CGFloat = save.home == .landhaus ? (stage(.innengehege) > 0 ? 124 : 64) : (hasConservatory ? 80 : 56)
+        let top: CGFloat = save.home == .landhaus ? 100 : 104
+        return CGRect(x: c.x - 70 * s, y: c.y - top * s, width: (70 + right) * s, height: (top + 8) * s)
+    }
     /// Tür des Wintergartens auf der Wiese (Weltkoordinaten)
     var conservatoryDoor: CGPoint {
-        save.home.hasConservatory ? CGPoint(x: Self.hutch.x + 0.06, y: Self.hutch.y + 0.05)
-                                  : CGPoint(x: Self.hutch.x + 0.13, y: Self.hutch.y + 0.05)
+        if let g = GardenRenderer.conservatoryRect(self) {
+            let w = world(CGPoint(x: g.midX, y: g.maxY))
+            return clampToLawn(CGPoint(x: w.x, y: max(w.y, Self.hutch.y) + 0.04))
+        }
+        return CGPoint(x: Self.hutch.x + 0.13, y: Self.hutch.y + 0.05)
     }
     /// Kein Platzlimit: Sobald das Innengehege steht, passen alle hinein.
     var indoorFree: Int { stage(.innengehege) > 0 ? 999 : 0 }

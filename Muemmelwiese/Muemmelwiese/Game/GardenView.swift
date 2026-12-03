@@ -25,6 +25,7 @@ struct GardenView: View {
     @State private var showsHoppelgram = false
     @State private var showsMap = GardenDemo.isActive && GardenDemo.screen == "map"
     @State private var showsCarePlan = GardenDemo.isActive && GardenDemo.screen == "careplan"
+    @State private var showsBaumarkt = false
     @State private var showsEvent = GardenDemo.isActive && GardenDemo.screen == "event"
     /// Faltbares iPhone aufgeklappt (Innendisplay ~4:3): Bedienung links und rechts vom Falz.
     @State private var unfolded = false
@@ -107,6 +108,11 @@ struct GardenView: View {
         .fullScreenCover(isPresented: Binding(get: { game.showsIndoorRoom }, set: { game.showsIndoorRoom = $0 })) { IndoorRoomView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsParcours }, set: { game.showsParcours = $0 })) { ParcoursView(game: game) }
         .fullScreenCover(isPresented: Binding(get: { game.showsConservatory }, set: { game.showsConservatory = $0 })) { ConservatoryView(game: game) }
+        .sheet(isPresented: Binding(get: { game.showsHouseMenu }, set: { game.showsHouseMenu = $0 })) {
+            HouseMenuSheet(game: game) { showsBaumarkt = true }
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showsBaumarkt) { GardenShop(game: game, mode: .baumarkt).presentationSizing(.form) }
         .confirmationDialog("Was soll hier wachsen?", isPresented: Binding(get: { game.plantingSlot != nil }, set: { if !$0 { game.plantingSlot = nil } }),
                             titleVisibility: .visible) {
             ForEach(GardenCrop.all) { kind in

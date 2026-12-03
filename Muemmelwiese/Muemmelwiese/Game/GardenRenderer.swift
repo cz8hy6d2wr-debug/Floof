@@ -637,7 +637,7 @@ enum GardenRenderer {
     @MainActor
     static func homeWindow(_ game: GardenGame) -> CGRect {
         let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         switch game.save.home {
         case .holzstall: return CGRect(x: c.x - 36 * s, y: c.y - 46 * s, width: 18 * s, height: 16 * s)
         case .cottage: return CGRect(x: c.x - 36 * s, y: c.y - 46 * s, width: 20 * s, height: 20 * s)
@@ -661,7 +661,7 @@ enum GardenRenderer {
     @MainActor
     static func drawHutch(_ game: GardenGame, _ ctx: inout GraphicsContext, night: CGFloat) {
         let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         let win = homeWindow(game)
         ctx.fill(Path(ellipseIn: CGRect(x: c.x - 56 * s, y: c.y - 6 * s, width: 112 * s, height: 14 * s)),
                  with: .color(.black.opacity(0.18)))
@@ -907,7 +907,7 @@ enum GardenRenderer {
     @MainActor
     static func drawStationAddons(_ game: GardenGame, _ ctx: inout GraphicsContext) {
         let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         let wood = Color(hex: 0xB48A62), woodDark = Color(hex: 0x7A5638)
 
         // Innengehege: Anbau hinter dem Haus mit warm leuchtenden Fenstern (je Lampe eins)
@@ -1052,7 +1052,7 @@ enum GardenRenderer {
     @MainActor
     static func conservatoryRect(_ game: GardenGame) -> CGRect? {
         let c = game.screen(GardenGame.hutch.x, GardenGame.hutch.y)
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         if game.save.home.hasConservatory { return CGRect(x: c.x + 20 * s, y: c.y - 42 * s, width: 40 * s, height: 42 * s) }
         if game.stage(.wintergarten) > 0 { return CGRect(x: c.x + 46 * s, y: c.y - 40 * s, width: 30 * s, height: 40 * s) }
         return nil
@@ -1064,7 +1064,7 @@ enum GardenRenderer {
         guard let g = conservatoryRect(game) else { return }
         let guests = game.conservatoryRabbits.prefix(3)
         guard !guests.isEmpty else { return }
-        let s = game.scale(atY: GardenGame.hutch.y) * 0.55
+        let s = game.hutchScale * 0.44
         for (i, r) in guests.enumerated() {
             var pose = RabbitPose()
             pose.eyesClosed = Int(time * 0.3 + Double(i)) % 3 != 0
@@ -1092,7 +1092,7 @@ enum GardenRenderer {
 
     @MainActor
     static func drawHutchWindow(_ game: GardenGame, _ ctx: inout GraphicsContext, night: CGFloat) {
-        let s = game.scale(atY: GardenGame.hutch.y) * 1.25
+        let s = game.hutchScale
         let win = homeWindow(game)
         ctx.fill(Path(ellipseIn: win.insetBy(dx: -24 * s, dy: -24 * s)),
                  with: .radialGradient(Gradient(colors: [Color(hex: 0xFFC56E).opacity(0.35 * Double(night)), .clear]),
