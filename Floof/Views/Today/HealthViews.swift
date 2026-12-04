@@ -136,12 +136,14 @@ struct HealthCheckCard: View {
             Label("Das kann ein Notfall sein", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Theme.berry)
-            if check?.hindLegs == .alarming, check?.appetite != .alarming, check?.droppings != .alarming, check?.behavior != .alarming {
-                Text("Plötzlich lahme oder schleifende Hinterläufe bitte **noch heute beim Tierarzt abklären lassen** – bei EC kann das ein Schub sein.")
-            } else {
-                Text("Frisst ein Kaninchen nicht, setzt keine Köttel ab oder ist apathisch, bitte **sofort Tierarzt oder Notdienst anrufen** – nicht bis morgen warten.")
+            Group {
+                if check?.hindLegs == .alarming, check?.appetite != .alarming, check?.droppings != .alarming, check?.behavior != .alarming {
+                    Text("Plötzlich lahme oder schleifende Hinterläufe bitte **noch heute beim Tierarzt abklären lassen** – bei EC kann das ein Schub sein.")
+                } else {
+                    Text("Frisst ein Kaninchen nicht, setzt keine Köttel ab oder ist apathisch, bitte **sofort Tierarzt oder Notdienst anrufen** – nicht bis morgen warten.")
+                }
             }
-                .font(.subheadline)
+            .font(.subheadline)
             Button("Was ich bis dahin tun kann", systemImage: "cross.case") {
                 emergencyArticle = check?.appetite == .alarming || check?.droppings == .alarming ? "not-fressen"
                     : check?.hindLegs == .alarming && check?.behavior != .alarming ? "kh-ec" : "not-erste-hilfe"
