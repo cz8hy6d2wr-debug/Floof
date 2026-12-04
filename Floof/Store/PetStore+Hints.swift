@@ -30,9 +30,9 @@ extension PetStore {
             for routine in pet.careRoutines {
                 let days = pet.daysUntilDue(routine)
                 // Nur wirklich Fälliges. Noch nie eingetragene Routinen stehen unter Tiere → Pflege
-                // (Ausnahme: Wiegen, wenn es gar kein Gewicht gibt).
+                // (Ausnahmen: Wiegen ohne jedes Gewicht, und Sohlen & Fersen gleich nach dem Einschalten).
                 let neverDone = pet.lastDone(routine) == nil
-                if neverDone && routine.kind != .weigh { continue }
+                if neverDone && routine.kind != .weigh && routine.kind != .hocks { continue }
                 guard neverDone || (days ?? 1) <= 0 else { continue }
 
                 let detail: String
@@ -40,7 +40,7 @@ extension PetStore {
                     let ago = Calendar.current.dateComponents([.day], from: last, to: .now).day ?? 0
                     detail = "\(pet.name) · vor \(ago) Tag\(ago == 1 ? "" : "en")"
                 } else {
-                    detail = "\(pet.name) · noch nie gewogen"
+                    detail = routine.kind == .weigh ? "\(pet.name) · noch nie gewogen" : "\(pet.name) · auf wunde Stellen schauen"
                 }
                 let isWeigh = routine.kind == .weigh
                 hints.append(TodayHint(

@@ -58,7 +58,7 @@ struct PetEditor: View {
                     Toggle("Hinterläufe im Kurz-Check", isOn: Binding(
                         get: { pet.checksHindLegs ?? false }, set: { pet.checksHindLegs = $0 }))
                 } footer: {
-                    Text("Täglich mit abfragen: normal, wackelig oder lahm. Sinnvoll bei EC, Arthrose oder älteren Tieren – so fällt eine Veränderung früh auf.")
+                    Text("Täglich im Kurz-Check: normal, wackelig oder lahm. Dazu einmal pro Woche „Sohlen & Fersen kontrollieren“, weil sich Kaninchen dort wund reiben können. Sinnvoll bei EC, Arthrose oder älteren Tieren.")
                 }
 
                 Section("Farbe") {

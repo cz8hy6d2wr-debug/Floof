@@ -59,7 +59,19 @@ struct Pet: Codable, Identifiable, Hashable {
 
     var housingOrDefault: Housing { housing ?? .indoor }
 
-    var careRoutines: [CareRoutine] { routines ?? CareRoutine.defaults }
+    /// Pflege-Routinen. Mit eingeschalteter Hinterlauf-Kontrolle kommt "Sohlen & Fersen" dazu.
+    var careRoutines: [CareRoutine] {
+        var list = routines ?? CareRoutine.defaults
+        if checksHindLegs == true {
+            if !list.contains(where: { $0.kind == .hocks }) {
+                list.append(CareRoutine(id: CareRoutine.Kind.hocks.rawValue, kind: .hocks,
+                                        intervalDays: CareRoutine.Kind.hocks.defaultInterval, lastDone: nil))
+            }
+        } else {
+            list.removeAll { $0.kind == .hocks }
+        }
+        return list
+    }
 
     /// Wann eine Routine zuletzt erledigt wurde – Wiegen ergibt sich aus den Gewichten.
     func lastDone(_ routine: CareRoutine) -> Date? {
@@ -340,7 +352,7 @@ struct CareRoutine: Codable, Hashable, Identifiable {
     var lastDone: Date?
 
     enum Kind: String, Codable, CaseIterable {
-        case weigh, claws, teeth, fur
+        case weigh, claws, teeth, fur, hocks
 
         var title: String {
             switch self {
@@ -348,6 +360,7 @@ struct CareRoutine: Codable, Hashable, Identifiable {
             case .claws: "Krallen kontrollieren"
             case .teeth: "Zähne kontrollieren"
             case .fur: "Fell & Po kontrollieren"
+            case .hocks: "Sohlen & Fersen kontrollieren"
             }
         }
         var doneTitle: String {
@@ -356,6 +369,7 @@ struct CareRoutine: Codable, Hashable, Identifiable {
             case .claws: "Krallen kontrolliert"
             case .teeth: "Zähne kontrolliert"
             case .fur: "Fell & Po kontrolliert"
+            case .hocks: "Sohlen & Fersen kontrolliert"
             }
         }
         var symbol: String {
@@ -364,6 +378,7 @@ struct CareRoutine: Codable, Hashable, Identifiable {
             case .claws: "scissors"
             case .teeth: "mouth"
             case .fur: "sparkles"
+            case .hocks: "pawprint.circle"
             }
         }
         var defaultInterval: Int {
@@ -372,12 +387,14 @@ struct CareRoutine: Codable, Hashable, Identifiable {
             case .claws: 42
             case .teeth: 90
             case .fur: 7
+            case .hocks: 7
             }
         }
     }
 
     static var defaults: [CareRoutine] {
-        Kind.allCases.map { CareRoutine(id: $0.rawValue, kind: $0, intervalDays: $0.defaultInterval, lastDone: nil) }
+        // "Sohlen & Fersen" nur bei eingeschalteter Hinterlauf-Kontrolle (siehe Pet.careRoutines).
+        [Kind.weigh, .claws, .teeth, .fur].map { CareRoutine(id: $0.rawValue, kind: $0, intervalDays: $0.defaultInterval, lastDone: nil) }
     }
 
     func nextDue(lastDone: Date?) -> Date? {

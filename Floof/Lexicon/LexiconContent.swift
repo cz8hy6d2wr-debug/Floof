@@ -473,6 +473,32 @@ enum Lexicon {
             related: ["not-fliegen", "pfl-krallen"]),
 
         LexiconArticle(
+            id: "pfl-laeufe",
+            title: "Wunde Läufe",
+            category: .care,
+            summary: "An den Fersen der Hinterläufe reiben sich Kaninchen leicht wund – besonders, wenn sie viel sitzen.",
+            sections: [
+                LexiconSection(heading: "Woran man es erkennt", body: """
+                Kaninchen zur Kontrolle sanft auf den Rücken oder auf den Schoß nehmen und die **Unterseite der Hinterläufe** ansehen:
+                • kahle Stellen an der Ferse sind anfangs häufig und oft harmlos
+                • **gerötet, geschwollen, verkrustet oder offen** – dann ist es entzündet
+                • das Kaninchen sitzt anders, entlastet einen Lauf oder hoppelt weniger
+                """),
+                LexiconSection(heading: "Was hilft", body: """
+                • **Weicher, trockener Untergrund**: Teppich, Matten, Heu oder Stroh – kein glatter oder harter Boden, kein Gitter
+                • Einstreu sauber und trocken halten, nasse Stellen sofort wechseln
+                • Krallen kurz halten, damit der Lauf richtig aufsetzt
+                • Übergewicht vermeiden
+                • Tiere mit EC oder Arthrose sitzen oft schief – dort besonders regelmäßig schauen
+                """),
+                LexiconSection(heading: "Wann zum Tierarzt", body: """
+                Bei **Rötung, Schwellung, Kruste oder offener Stelle** bitte zum Tierarzt. Eine entzündete Ferse heilt schlecht und kann bis zum Knochen gehen. Nicht selbst mit Salben oder Pflastern experimentieren.
+                """),
+            ],
+            keywords: ["Pododermatitis", "wunde Läufe", "Ferse", "Hinterläufe", "Sohlen", "Hacken", "wund"],
+            related: ["pfl-krallen", "kh-ec", "hal-platz"]),
+
+        LexiconArticle(
             id: "pfl-kastration",
             title: "Kastration",
             category: .care,
