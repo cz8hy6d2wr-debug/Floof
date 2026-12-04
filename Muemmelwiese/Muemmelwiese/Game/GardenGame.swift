@@ -2481,6 +2481,8 @@ final class GardenGame {
         for i in s.rabbits.indices where !s.rabbits[i].isVisitor {
             s.rabbits[i].joined = Date.now.addingTimeInterval(-3600)
         }
+        // Für die Bildschirmfotos: ein verfilztes und ein frisch gebürstetes Kaninchen
+        if GardenDemo.screen == "fell", s.rabbits.count > 1 { s.rabbits[0].coat = 12; s.rabbits[1].coat = 100 }
         // Innengehege mit Ausstattung; für das Bildschirmfoto wärmen sich zwei gerade auf
         s.upgrades = (s.upgrades ?? [:]).merging(["innengehege": 2]) { max($0, $1) }
         s.indoorItems = ["strohbett", "heuraufe", "wassernapf", "kuschelhoehle", "teppich", "lichterkette", "kraeutertopf"]

@@ -2184,7 +2184,7 @@ enum GardenRenderer {
             l.fill(Path(ellipseIn: CGRect(x: 2, y: -24, width: 20, height: 14)),
                    with: .radialGradient(Gradient(colors: [.black.opacity(0.18), .clear]),
                                          center: CGPoint(x: 12, y: -18), startRadius: 0, endRadius: 10))
-            furTexture(&l, rect: CGRect(x: -34, y: -35, width: 54, height: 34), look: look, pal: pal, seed: seed, count: 60)
+            furTexture(&l, rect: CGRect(x: -34, y: -35, width: 54, height: 34), look: look, pal: pal, seed: seed, count: 60, coat: pose.coat)
             // Randlicht oben am Rücken: das Fell fängt das Licht
             l.stroke(body, with: .linearGradient(Gradient(colors: [mix(pal.main, .white, 0.55).opacity(0.55), .clear]),
                                                  startPoint: CGPoint(x: 0, y: -36), endPoint: CGPoint(x: 0, y: -22)),
@@ -2199,23 +2199,23 @@ enum GardenRenderer {
                    with: .linearGradient(Gradient(colors: [.clear, .black.opacity(0.18)]),
                                          startPoint: CGPoint(x: 0, y: -7), endPoint: CGPoint(x: 0, y: 0)))
         }
-        ctx.stroke(body, with: .color(pal.shade.opacity(0.22)), lineWidth: 0.6)
+        ctx.stroke(body, with: .color(pal.shade.opacity(0.12)), lineWidth: 0.5)
         // Fellkante: einzelne Haare stehen über die Kontur hinaus (Rex: kurz und samtig)
         let edgeLen: CGFloat = look.breed == .rex ? 0.9 : (look.breed == .angora ? 3.4 : 1.9)
-        ctx.stroke(edgeFur(length: edgeLen, seed: 1), with: .color(mix(pal.main, pal.shade, 0.25).opacity(0.85)), lineWidth: 0.6)
-        ctx.stroke(edgeFur(length: edgeLen * 0.8, seed: 2), with: .color(mix(pal.main, .white, 0.25).opacity(0.75)), lineWidth: 0.5)
+        ctx.stroke(edgeFur(length: edgeLen * (pose.coat < 50 ? 1.5 : 1), seed: 1), with: .color(mix(pal.main, pal.shade, 0.15).opacity(0.55)), lineWidth: 0.5)
+        ctx.stroke(edgeFur(length: edgeLen * 0.8, seed: 2), with: .color(mix(pal.main, .white, 0.12).opacity(0.4)), lineWidth: 0.45)
         // Verfilztes Fell: zottelige, abstehende Büschel. Frisch gebürstet: seidiger Glanz.
         if pose.coat < 40 {
             let messy = (40 - pose.coat) / 40
-            ctx.stroke(body, with: .color(mix(pal.main, pal.shade, 0.45).opacity(0.9)),
-                       style: StrokeStyle(lineWidth: 3 + 5 * messy, lineCap: .round, dash: [0.8, 2.6 - messy]))
+            ctx.stroke(body, with: .color(mix(pal.main, pal.shade, 0.3).opacity(0.5)),
+                       style: StrokeStyle(lineWidth: 2 + 3 * messy, lineCap: .round, dash: [0.8, 2.6 - messy]))
             ctx.stroke(furPath(in: CGRect(x: -32, y: -33, width: 48, height: 30), count: 18, seed: 77, length: 6, angle: 1.6),
                        with: .color(pal.shade.opacity(0.35 * messy)), lineWidth: 1.1)
         } else if pose.coat < 70 {
             // etwas zerzaust: vereinzelt abstehende Haarbüschel
             let ruff = (70 - pose.coat) / 30
             ctx.stroke(furPath(in: CGRect(x: -30, y: -33, width: 44, height: 26), count: 14, seed: 91, length: 4.5, angle: 1.9),
-                       with: .color(pal.shade.opacity(0.28 * ruff)), lineWidth: 0.8)
+                       with: .color(mix(pal.main, pal.shade, 0.35).opacity(0.3 * ruff)), lineWidth: 0.6)
         } else if pose.coat > 90 {
             var sheen = Path()
             sheen.move(to: CGPoint(x: -24, y: -27))
@@ -2290,8 +2290,8 @@ enum GardenRenderer {
             var path = Path()
             path.move(to: trail[0])
             for p in trail.dropFirst() { path.addLine(to: p) }
-            l.stroke(path, with: .color(.white.opacity(0.22 * Double(f))), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-            l.stroke(path, with: .color(mix(pal.main, .white, 0.6).opacity(0.35 * Double(f))), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            l.stroke(path, with: .color(mix(pal.main, .white, 0.25).opacity(0.14 * Double(f))), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            l.stroke(path, with: .color(mix(pal.main, .white, 0.4).opacity(0.18 * Double(f))), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
         }
         // 2) Gekämmte Haare: liegen glatt in Strichrichtung, nah an der Bürste am deutlichsten
         var combed = Path(), lifted = Path()
@@ -2310,9 +2310,9 @@ enum GardenRenderer {
                 lifted.addQuadCurve(to: CGPoint(x: px + dir * len * 0.4, y: py - len * 0.8), control: CGPoint(x: px + dir * len * 0.1, y: py - len * 0.5))
             }
         }
-        l.stroke(combed, with: .color(mix(pal.main, .white, 0.35).opacity(0.75 * Double(f))), lineWidth: 0.6)
-        l.stroke(combed, with: .color(pal.shade.opacity(0.25 * Double(f))), lineWidth: 0.35)
-        l.stroke(lifted, with: .color(mix(pal.main, pal.shade, 0.3).opacity(0.8 * Double(f))), lineWidth: 0.55)
+        l.stroke(combed, with: .color(mix(pal.main, .white, 0.18).opacity(0.5 * Double(f))), lineWidth: 0.5)
+        l.stroke(combed, with: .color(mix(pal.main, pal.shade, 0.4).opacity(0.18 * Double(f))), lineWidth: 0.35)
+        l.stroke(lifted, with: .color(mix(pal.main, pal.shade, 0.2).opacity(0.55 * Double(f))), lineWidth: 0.5)
         // 3) leichte Mulde unter den Borsten
         l.fill(Path(ellipseIn: CGRect(x: c.x - 6, y: c.y - 2.5, width: 12, height: 5)),
                with: .radialGradient(Gradient(colors: [pal.shade.opacity(0.18 * Double(f)), .clear]), center: c, startRadius: 0, endRadius: 6))
@@ -2367,17 +2367,25 @@ enum GardenRenderer {
     }
 
     /// Fellstriche, die wie echtes Fell nach hinten und an den Flanken nach unten wachsen.
-    private static func flowFur(in r: CGRect, count: Int, seed: Int, length: CGFloat) -> Path {
-        let key = "flow|\(seed)|\(count)|\(r.minX),\(r.minY),\(r.width),\(r.height)|\(length)"
+    private static func flowFur(in r: CGRect, count: Int, seed: Int, length: CGFloat, messy: CGFloat = 0) -> Path {
+        // Unordnung in fünf Stufen, damit die Striche zwischengespeichert bleiben
+        let m = (min(max(messy, 0), 1) * 4).rounded() / 4
+        let key = "flow|\(seed)|\(count)|\(r.minX),\(r.minY),\(r.width),\(r.height)|\(length)|\(m)"
         if let cached = furCache[key] { return cached }
         var p = Path()
         for k in 0..<count {
-            let x = r.minX + hash(seed, k, 31) * r.width
-            let y = r.minY + hash(seed, k, 32) * r.height
+            var x = r.minX + hash(seed, k, 31) * r.width
+            var y = r.minY + hash(seed, k, 32) * r.height
+            // verfilzt: Haare kleben zu Büscheln zusammen
+            if m > 0 {
+                let cx = r.minX + (CGFloat(Int(hash(seed, k, 35) * 7)) + 0.5) / 7 * r.width
+                let cy = r.minY + (CGFloat(Int(hash(seed, k, 36) * 4)) + 0.5) / 4 * r.height
+                x += (cx - x) * m * 0.55; y += (cy - y) * m * 0.55
+            }
             let yn = (y - r.minY) / max(r.height, 1)
-            // oben fast waagrecht nach hinten, an der Flanke zunehmend nach unten
-            let a = CGFloat.pi + 0.12 + yn * 0.85 + (hash(seed, k, 33) - 0.5) * 0.35
-            let len = length * (0.6 + hash(seed, k, 34) * 0.8)
+            // oben fast waagrecht nach hinten, an der Flanke zunehmend nach unten – verfilzt in alle Richtungen
+            let a = CGFloat.pi + 0.12 + yn * 0.85 + (hash(seed, k, 33) - 0.5) * (0.3 + m * 2.4)
+            let len = length * (0.6 + hash(seed, k, 34) * 0.8) * (1 + m * 0.35)
             p.move(to: CGPoint(x: x, y: y))
             p.addQuadCurve(to: CGPoint(x: x + cos(a) * len, y: y + sin(a) * len),
                            control: CGPoint(x: x + cos(a - 0.3) * len * 0.55, y: y + sin(a - 0.3) * len * 0.55))
@@ -2437,7 +2445,7 @@ enum GardenRenderer {
         return p
     }
 
-    private static func furTexture(_ l: inout GraphicsContext, rect: CGRect, look: RabbitLook, pal: Palette, seed: Int, count: Int) {
+    private static func furTexture(_ l: inout GraphicsContext, rect: CGRect, look: RabbitLook, pal: Palette, seed: Int, count: Int, coat: CGFloat = 80) {
         switch look.breed {
         case .rex:
             // Samtfell: kaum Haarstriche, dafür seidiger Glanz
@@ -2449,9 +2457,16 @@ enum GardenRenderer {
             l.stroke(furPath(in: rect, count: count, seed: seed &+ 9, length: 9, angle: 2.0), with: .color(.white.opacity(0.3)), lineWidth: 0.9)
         default:
             // Drei Lagen wie echtes Fell: dunkle Unterwolle, Deckhaar, helle Haarspitzen – alle in Wuchsrichtung nach hinten
-            l.stroke(flowFur(in: rect, count: count * 2, seed: seed, length: 3.6), with: .color(pal.shade.opacity(0.24)), lineWidth: 0.55)
-            l.stroke(flowFur(in: rect, count: count * 2, seed: seed &+ 4, length: 4.2), with: .color(mix(pal.main, pal.shade, 0.15).opacity(0.5)), lineWidth: 0.5)
-            l.stroke(flowFur(in: rect, count: count, seed: seed &+ 9, length: 3), with: .color(mix(pal.main, .white, 0.45).opacity(0.35)), lineWidth: 0.45)
+            // Farben aus dem Fell selbst – nur leicht dunkler bzw. heller, damit nichts aufgesetzt wirkt.
+            // Gebürstet: glatt und glänzend. Verfilzt: wirr, stumpf, verklumpt.
+            let messy = max(0, (70 - coat) / 60)
+            let gloss = max(0, (coat - 60) / 40)
+            l.stroke(flowFur(in: rect, count: count * 2, seed: seed, length: 3.6, messy: messy),
+                     with: .color(mix(pal.main, pal.shade, 0.55).opacity(0.16 + 0.12 * Double(messy))), lineWidth: 0.5)
+            l.stroke(flowFur(in: rect, count: count * 2, seed: seed &+ 4, length: 4.2, messy: messy),
+                     with: .color(mix(pal.main, pal.shade, 0.25).opacity(0.28)), lineWidth: 0.45)
+            l.stroke(flowFur(in: rect, count: count, seed: seed &+ 9, length: 3, messy: messy),
+                     with: .color(mix(pal.main, .white, 0.22).opacity(0.12 + 0.2 * Double(gloss))), lineWidth: 0.4)
         }
         // Wildfarbene Kaninchen haben gesprenkeltes ("geticktes") Fell.
         if look.fur == .wildfarben || look.fur == .sand || look.fur == .silber {
@@ -2855,7 +2870,7 @@ enum GardenRenderer {
             l.fill(Path(ellipseIn: CGRect(x: -26, y: -28, width: 36, height: 18)),
                    with: .radialGradient(Gradient(colors: [.white.opacity(0.3), .clear]),
                                          center: CGPoint(x: -8, y: -20), startRadius: 0, endRadius: 16))
-            furTexture(&l, rect: CGRect(x: -34, y: -23, width: 54, height: 22), look: look, pal: pal, seed: seed, count: 40)
+            furTexture(&l, rect: CGRect(x: -34, y: -23, width: 54, height: 22), look: look, pal: pal, seed: seed, count: 40, coat: pose.coat)
         }
         ctx.stroke(body, with: .color(pal.shade.opacity(0.45)), lineWidth: 0.8)
         let paw = Path(roundedRect: CGRect(x: 13, y: -4.5, width: 15, height: 4.5), cornerRadius: 2.2)
