@@ -54,6 +54,8 @@ struct Pet: Codable, Identifiable, Hashable {
     var routines: [CareRoutine]?
     /// Wo das Tier lebt – steuert die Wetter-Hinweise. `nil` bei älteren Daten → drinnen.
     var housing: Housing?
+    /// Hinterläufe im täglichen Kurz-Check prüfen (z. B. bei EC). `nil` = aus.
+    var checksHindLegs: Bool?
 
     var housingOrDefault: Housing { housing ?? .indoor }
 
@@ -232,6 +234,9 @@ struct DailyCheck: Codable, Hashable, Identifiable {
     var appetite: Level?
     var droppings: Level?
     var behavior: Level?
+    var hindLegs: Level?
+    /// Gehören die Hinterläufe zu diesem Tag (Einstellung des Tiers beim Eintragen)?
+    var expectsHindLegs: Bool?
     var note: String?
 
     enum Need: String, Codable { case green, yellow, red }
@@ -243,7 +248,7 @@ struct DailyCheck: Codable, Hashable, Identifiable {
     }
 
     enum Aspect: String, CaseIterable, Identifiable {
-        case appetite, droppings, behavior
+        case appetite, droppings, behavior, hindLegs
         var id: Self { self }
 
         var title: String {
@@ -251,6 +256,7 @@ struct DailyCheck: Codable, Hashable, Identifiable {
             case .appetite: "Fressen"
             case .droppings: "Köttel"
             case .behavior: "Verhalten"
+            case .hindLegs: "Hinterläufe"
             }
         }
         var symbol: String {
@@ -258,6 +264,7 @@ struct DailyCheck: Codable, Hashable, Identifiable {
             case .appetite: "fork.knife"
             case .droppings: "circle.grid.2x2.fill"
             case .behavior: "hare.fill"
+            case .hindLegs: "pawprint.circle"
             }
         }
         func label(_ level: Level) -> String {
@@ -271,6 +278,9 @@ struct DailyCheck: Codable, Hashable, Identifiable {
             case (.behavior, .normal): "munter"
             case (.behavior, .reduced): "ruhiger"
             case (.behavior, .alarming): "apathisch"
+            case (.hindLegs, .normal): "normal"
+            case (.hindLegs, .reduced): "wackelig"
+            case (.hindLegs, .alarming): "lahm"
             }
         }
     }
@@ -280,6 +290,7 @@ struct DailyCheck: Codable, Hashable, Identifiable {
         case .appetite: appetite
         case .droppings: droppings
         case .behavior: behavior
+        case .hindLegs: hindLegs
         }
     }
 
@@ -288,12 +299,21 @@ struct DailyCheck: Codable, Hashable, Identifiable {
         case .appetite: appetite = level
         case .droppings: droppings = level
         case .behavior: behavior = level
+        case .hindLegs: hindLegs = level
         }
         let worst = Aspect.allCases.compactMap { self.level($0)?.rawValue }.max() ?? 0
         need = worst == 2 ? .red : (worst == 1 ? .yellow : .green)
     }
 
-    var isComplete: Bool { Aspect.allCases.allSatisfy { level($0) != nil } }
+    /// Die Punkte dieses Tages: Fressen, Köttel, Verhalten – und die Hinterläufe, wenn eingeschaltet.
+    var aspects: [Aspect] { expectsHindLegs == true ? Aspect.allCases : [.appetite, .droppings, .behavior] }
+
+    var isComplete: Bool { aspects.allSatisfy { level($0) != nil } }
+
+    /// Punkte des Kurz-Checks für ein Tier.
+    static func aspects(for pet: Pet) -> [Aspect] {
+        pet.checksHindLegs == true ? Aspect.allCases : [.appetite, .droppings, .behavior]
+    }
 
     /// Kurzfassung der Auffälligkeiten, z. B. "frisst weniger, Köttel kleiner".
     var findings: String? {
@@ -303,6 +323,7 @@ struct DailyCheck: Codable, Hashable, Identifiable {
             case .appetite: return l == .alarming ? "frisst nicht" : "frisst weniger"
             case .droppings: return l == .alarming ? "keine Köttel" : "Köttel kleiner"
             case .behavior: return l == .alarming ? "apathisch" : "ruhiger als sonst"
+            case .hindLegs: return l == .alarming ? "Hinterläufe lahm" : "Hinterläufe wackelig"
             }
         }
         return items.isEmpty ? nil : items.joined(separator: ", ")

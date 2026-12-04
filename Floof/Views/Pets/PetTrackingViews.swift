@@ -21,7 +21,7 @@ struct PetHealthHistory: View {
             }
 
             Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 8) {
-                ForEach(DailyCheck.Aspect.allCases) { aspect in
+                ForEach(DailyCheck.aspects(for: pet)) { aspect in
                     GridRow {
                         Label {
                             Text(aspect.title)

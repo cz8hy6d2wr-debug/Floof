@@ -14,7 +14,7 @@ enum FloofIconSet {
         case "syringe", "syringe.fill": "fi.spritze"
         case "cross.case", "cross.case.fill", "shippingbox.fill": "fi.schrank"
         case "scalemass", "scalemass.fill": "fi.wiegen"
-        case "scissors": "fi.krallen"
+        case "scissors", "pawprint.circle": "fi.krallen"
         case "mouth", "mouth.fill": "fi.zaehne"
         case "sparkles": "fi.fell"
         case "fork.knife", "leaf", "leaf.fill": "fi.heu"

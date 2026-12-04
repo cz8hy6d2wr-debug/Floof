@@ -54,6 +54,13 @@ struct PetEditor: View {
                     Text("Gemischt heißt: drinnen mit Auslauf draußen, z. B. Balkon oder Garten. Danach richten sich die Wetter-Hinweise – drinnen nur Hitze, draußen auch Frost, Regen und Sturm.")
                 }
 
+                Section {
+                    Toggle("Hinterläufe im Kurz-Check", isOn: Binding(
+                        get: { pet.checksHindLegs ?? false }, set: { pet.checksHindLegs = $0 }))
+                } footer: {
+                    Text("Täglich mit abfragen: normal, wackelig oder lahm. Sinnvoll bei EC, Arthrose oder älteren Tieren – so fällt eine Veränderung früh auf.")
+                }
+
                 Section("Farbe") {
                     colorPicker
                 }

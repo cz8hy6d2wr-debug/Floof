@@ -69,7 +69,7 @@ extension PetStore {
                 "smallAnimal.feeding": "Frische Kräuter, Strukturfutter, Heu",
                 "smallAnimal.companions": "Cinnamon",
             ],
-            hour: 10, weekday: 1, weighReminder: true)
+            hour: 10, weekday: 1, weighReminder: true, checksHindLegs: true)
 
         let diary = [
             DiaryEntry(date: daysAgo(0), petIDs: [brownie.id], mood: .okay, title: "Etwas wackelig heute",

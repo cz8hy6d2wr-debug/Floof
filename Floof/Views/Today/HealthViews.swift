@@ -24,7 +24,7 @@ struct HealthCheckCard: View {
                 // Alles normal: kompakt bleiben.
                 EmptyView()
             } else {
-                ForEach(DailyCheck.Aspect.allCases) { aspect in
+                ForEach(DailyCheck.aspects(for: pet)) { aspect in
                     aspectRow(aspect)
                 }
                 if check?.isComplete == true {
@@ -136,10 +136,15 @@ struct HealthCheckCard: View {
             Label("Das kann ein Notfall sein", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Theme.berry)
-            Text("Frisst ein Kaninchen nicht, setzt keine Köttel ab oder ist apathisch, bitte **sofort Tierarzt oder Notdienst anrufen** – nicht bis morgen warten.")
+            if check?.hindLegs == .alarming, check?.appetite != .alarming, check?.droppings != .alarming, check?.behavior != .alarming {
+                Text("Plötzlich lahme oder schleifende Hinterläufe bitte **noch heute beim Tierarzt abklären lassen** – bei EC kann das ein Schub sein.")
+            } else {
+                Text("Frisst ein Kaninchen nicht, setzt keine Köttel ab oder ist apathisch, bitte **sofort Tierarzt oder Notdienst anrufen** – nicht bis morgen warten.")
+            }
                 .font(.subheadline)
             Button("Was ich bis dahin tun kann", systemImage: "cross.case") {
-                emergencyArticle = check?.appetite == .alarming || check?.droppings == .alarming ? "not-fressen" : "not-erste-hilfe"
+                emergencyArticle = check?.appetite == .alarming || check?.droppings == .alarming ? "not-fressen"
+                    : check?.hindLegs == .alarming && check?.behavior != .alarming ? "kh-ec" : "not-erste-hilfe"
             }
             .buttonStyle(.glass)
             .controlSize(.small)

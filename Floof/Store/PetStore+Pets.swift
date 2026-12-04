@@ -63,6 +63,7 @@ extension PetStore {
         update { data in
             guard let p = data.pets.firstIndex(where: { $0.id == petID }) else { return }
             var check = data.pets[p].dailyChecks.first { $0.id == key } ?? DailyCheck(id: key, need: .green)
+            check.expectsHindLegs = data.pets[p].checksHindLegs == true
             check.set(aspect, level)
             data.pets[p].dailyChecks.removeAll { $0.id == key }
             data.pets[p].dailyChecks.append(check)
@@ -74,9 +75,10 @@ extension PetStore {
         }
     }
 
-    /// Alles normal – ein Tipp für alle drei Punkte.
+    /// Alles normal – ein Tipp für alle Punkte des Tiers.
     func setCheckAllNormal(for petID: Pet.ID, on day: Date = .now) {
-        for aspect in DailyCheck.Aspect.allCases { setCheck(aspect, .normal, for: petID, on: day) }
+        guard let pet = pet(petID) else { return }
+        for aspect in DailyCheck.aspects(for: pet) { setCheck(aspect, .normal, for: petID, on: day) }
     }
 
     func setCheckNote(_ note: String, for petID: Pet.ID, on day: Date = .now) {
