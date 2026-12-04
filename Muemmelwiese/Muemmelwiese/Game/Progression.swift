@@ -222,8 +222,8 @@ struct GardenQuest: Codable, Identifiable, Hashable {
             (.streicheln, n(10), 12),
             (.buersten, n(8), 12),
             (.pflege, max(1, n(1.5)), 14),
-            (.maehen, n(20), 10),
-            (.giessen, n(15), 8),
+            (.maehen, n(50), 10),
+            (.giessen, n(36), 8),
             (.zaehmen(.gewoehnlich), 1, 25),
         ]
         if season != .winter {

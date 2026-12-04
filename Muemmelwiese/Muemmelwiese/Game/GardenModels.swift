@@ -1067,8 +1067,9 @@ struct PendingVisit: Codable, Hashable {
 }
 
 struct GardenSave: Codable {
-    static let cols = 10
-    static let rows = 14
+    // feines Rasenraster (früher 10 × 14 – ältere Spielstände werden beim Laden umgerechnet)
+    static let cols = 16
+    static let rows = 22
 
     var rabbits: [GardenRabbit] = []
     var grass: [Double] = Array(repeating: 0.75, count: cols * rows)

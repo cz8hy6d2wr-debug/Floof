@@ -558,7 +558,7 @@ enum GardenRenderer {
         let shade: Int
     }
 
-    static let bladesPerCell = 18
+    static let bladesPerCell = 12
     static let bladeTable: [[Blade]] = {
         let cols = GardenSave.cols, rows = GardenSave.rows
         var table: [[Blade]] = []

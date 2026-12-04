@@ -1778,7 +1778,7 @@ final class GardenGame {
         guard world(p).y > -0.02 else { return }
         var cut = 0.0
         var cutCells = 0
-        defer { if cutCells > 0 { track(.maehen, cutCells); gainXPFraction(Double(cutCells) * 0.25) } }
+        defer { if cutCells > 0 { track(.maehen, cutCells); gainXPFraction(Double(cutCells) * 0.1) } }
         for k in cells(around: p, rx: 0.075, ry: 0.06) {
             let c = cellCenter(k)
             if Self.bedRect.insetBy(dx: -0.01, dy: -0.01).contains(c) { continue }
@@ -1789,7 +1789,7 @@ final class GardenGame {
             }
         }
         if cut > 0 {
-            save.hayProgress += cut * 0.4
+            save.hayProgress += cut * 0.16
             burst(.clip, at: p, count: min(14, Int(cut * 10) + 2), color: Color(hex: 0x76B04A))
             if clock - lastCutHaptic > 0.07 {
                 lastCutHaptic = clock
@@ -1816,7 +1816,7 @@ final class GardenGame {
             if save.wet[k] < 0.5 { watered += 1 }
             save.wet[k] = 1
         }
-        if watered > 0 { track(.giessen, watered); gainXPFraction(Double(watered) * 0.2) }
+        if watered > 0 { track(.giessen, watered); gainXPFraction(Double(watered) * 0.08) }
         if Double.random(in: 0...1) < 0.6 { burst(.drop, at: p, count: 2, color: Color(hex: 0x7CC3F2)) }
         for i in save.bed.indices where save.bed[i].planted != nil {
             let c = Self.slotCenter(i)
@@ -2298,8 +2298,23 @@ final class GardenGame {
     var lastSavedAt: Date?
 
     static func decode(_ data: Data) -> GardenSave? {
-        guard let loaded = try? JSONDecoder().decode(GardenSave.self, from: data),
-              loaded.grass.count == GardenSave.cols * GardenSave.rows else { return nil }
+        guard var loaded = try? JSONDecoder().decode(GardenSave.self, from: data) else { return nil }
+        let n = GardenSave.cols * GardenSave.rows
+        if loaded.grass.count != n {
+            // altes, gröberes Raster (z. B. 10 × 14) auf das neue umrechnen: jedes neue Feld nimmt den Wert des alten darunter
+            let oldCols = loaded.grass.count % 10 == 0 ? 10 : max(1, Int(Double(loaded.grass.count).squareRoot()))
+            let oldRows = max(1, loaded.grass.count / oldCols)
+            func resample(_ old: [Double], fill: Double) -> [Double] {
+                (0..<n).map { k in
+                    let i = k % GardenSave.cols, j = k / GardenSave.cols
+                    let oi = min(oldCols - 1, i * oldCols / GardenSave.cols), oj = min(oldRows - 1, j * oldRows / GardenSave.rows)
+                    let idx = oj * oldCols + oi
+                    return old.indices.contains(idx) ? old[idx] : fill
+                }
+            }
+            loaded.grass = resample(loaded.grass, fill: 0.75)
+            loaded.wet = resample(loaded.wet, fill: 0)
+        }
         return loaded
     }
 
@@ -2391,7 +2406,7 @@ final class GardenGame {
         var s = GardenSave()
         for k in s.grass.indices {
             let i = k % GardenSave.cols
-            s.grass[k] = i < 5 ? 0.12 : 0.85
+            s.grass[k] = i < GardenSave.cols / 2 ? 0.12 : 0.85
         }
         let looks: [(String, RabbitLook, Rarity, GardenPersonality, Double, Double)] = [
             ("Mümmel", RabbitLook(fur: .wildfarben, pattern: .einfarbig, breed: .stehohr, accent: .schwarz), .gewoehnlich, .verfressen, 0.3, 0.3),
