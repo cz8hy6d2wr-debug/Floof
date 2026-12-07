@@ -8,6 +8,8 @@
 
 ![Aufgeklappt](aufgeklappt.png)
 
+> Für KI-Assistenten und neue Mitwirkende: siehe [AGENTS.md](AGENTS.md).
+
 Eigenständiges Kaninchen-Spiel (SwiftUI, iOS 26): eine gemütliche Auffangstation für Kaninchen auf einer lebendigen Wiese.
 Fundtiere aufpäppeln, pflegen und in ein gutes Zuhause vermitteln. Es gibt keine Zucht.
 
