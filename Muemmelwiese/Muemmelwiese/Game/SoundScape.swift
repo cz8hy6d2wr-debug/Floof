@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// Geräusche und Musik – komplett live erzeugt, ohne Audiodateien:
-/// Vögel am Tag, Grillen in der Nacht, Regen, Mümmeln beim Fressen und im Zen-Modus gezupfte Gitarrentöne.
+/// Vögel am Tag, Regen, Mümmeln beim Fressen und im Zen-Modus gezupfte Gitarrentöne.
 /// Läuft nur, wenn eingeschaltet, und hält sich an den Lautlos-Schalter (Kategorie „ambient“).
 @MainActor
 final class SoundScape {
@@ -104,8 +104,6 @@ final class SynthState: @unchecked Sendable {
     // Vogelruf
     private var birdT: Float = -1, birdF0: Float = 3000, birdF1: Float = 4200, birdPhase: Float = 0, birdNotes = 0
     private var birdWait: Float = 2
-    // Grillen
-    private var cricketT: Float = 0, cricketPhase: Float = 0
     // Mümmeln
     private var munchT: Float = -1, munchLP: Float = 0
     // Gitarre (Karplus-Strong, drei Stimmen, Puffer fest vorbelegt)
@@ -148,17 +146,6 @@ final class SynthState: @unchecked Sendable {
             }
             birdT += dt
             if birdT > Float(birdNotes) * 0.16 { birdT = -1 }
-        }
-
-        // Grillen in der Nacht: drei kurze Zirpser, dann Pause
-        if day < 0.35 {
-            cricketT += dt
-            let cycle = cricketT.truncatingRemainder(dividingBy: 0.7)
-            if cycle < 0.18 && cycle.truncatingRemainder(dividingBy: 0.06) < 0.03 {
-                cricketPhase += 2 * .pi * 4600 * dt
-                if cricketPhase > 2 * .pi { cricketPhase -= 2 * .pi }
-                out += sin(cricketPhase) * 0.025 * (0.35 - day) * 3
-            }
         }
 
         // Mümmeln: vier kleine, dumpfe Knusper-Geräusche
