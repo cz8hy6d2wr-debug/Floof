@@ -94,8 +94,11 @@ struct GardenView: View {
                 scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
             }
         }
+        .onChange(of: zen) { _, on in SoundScape.shared.setZen(on) }
+        .task { SoundScape.shared.refreshRunning() }
         .onChange(of: scenePhase) { _, phase in
             game.isActive = phase == .active
+            SoundScape.shared.setActive(phase == .active)
             if phase == .background { game.prepareForBackground() } else if phase != .active { game.persist() }
             if phase == .active { Task { await RealWeather.shared.refresh() } }
         }
@@ -387,6 +390,12 @@ struct GardenView: View {
                     Toggle(isOn: Binding(get: { GardenGame.notificationsEnabled },
                                          set: { GardenGame.notificationsEnabled = $0; if $0 { game.requestNotificationPermission() } })) {
                         Label("Mitteilung bei seltenen Gästen", systemImage: "bell.badge.fill")
+                    }
+                    Toggle(isOn: Binding(get: { SoundScape.soundsEnabled }, set: { SoundScape.soundsEnabled = $0 })) {
+                        Label("Geräusche", systemImage: "speaker.wave.2.fill")
+                    }
+                    Toggle(isOn: Binding(get: { SoundScape.musicEnabled }, set: { SoundScape.musicEnabled = $0 })) {
+                        Label("Musik im Zen-Modus", systemImage: "music.note")
                     }
                 }
                 Section {

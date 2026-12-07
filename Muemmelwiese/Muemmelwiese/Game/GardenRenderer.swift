@@ -40,6 +40,7 @@ enum GardenRenderer {
 
         drawBackdrop(game, &ctx, size: size, top: top, night: night, rain: grey)
         drawSky(&ctx, size: size, top: top, night: night, rain: grey, hour: game.hour, time: time)
+        drawRainbow(game, &ctx, size: size, top: top)
         drawLawnBase(game, &ctx, size: size, top: top)
         drawGroundWeather(game, &ctx, size: size, top: top, time: time)
         drawHutch(game, &ctx, night: night)
@@ -74,6 +75,7 @@ enum GardenRenderer {
             drawGrassRow(game, row: j, &ctx, time: time, wind: wind, colors: grassColors)
         }
 
+        drawWildlife(game, &ctx, time: time)
         if game.season != .winter && game.snowCover < 0.3 {
             drawButterflies(&ctx, size: size, top: top, time: time, day: 1 - night - grey * 0.8)
         }

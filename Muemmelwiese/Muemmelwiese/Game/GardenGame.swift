@@ -137,6 +137,7 @@ final class GardenGame {
     @ObservationIgnored var save: GardenSave
     @ObservationIgnored var actors: [UUID: RabbitActor] = [:]
     @ObservationIgnored var particles: [GardenParticle] = []
+    @ObservationIgnored var wildlife = Wildlife()
     @ObservationIgnored var size: CGSize = CGSize(width: 390, height: 844)
     @ObservationIgnored var clock: Double = 0
     @ObservationIgnored var raining = false
@@ -370,6 +371,7 @@ final class GardenGame {
         updateRolls(dt)
         for i in save.rabbits.indices.reversed() { updateRabbit(at: i, dt: dt) }
         updateParticles(dt)
+        updateWildlife(dt)
 
         if clock >= nextFlower {
             nextFlower = clock + .random(in: 14...30) / max(season.flowers, 0.3)
@@ -1112,6 +1114,7 @@ final class GardenGame {
             if let id = a.foodID, let food = save.foods.first(where: { $0.id == id }) {
                 a.mode = .eat
                 a.facing = food.x >= r.x ? 1 : -1
+                if !isDemo && !r.isAway { SoundScape.shared.munch() }
             } else {
                 a.mode = .idle
             }
@@ -1543,6 +1546,8 @@ final class GardenGame {
     }
 
     private func tap(_ p: CGPoint) {
+        // Igel und Vögel zuerst – sie sind klein und laufen vor allem anderen herum
+        if tapWildlife(p) { return }
         // Haus antippen (samt Innengehege und Wintergarten) → Haus-Menü
         if houseRect.contains(p) {
             showsHouseMenu = true
