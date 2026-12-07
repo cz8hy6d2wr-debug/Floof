@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF5EC"/><stop offset="1" stop-color="#DCCAB4"/></linearGradient>
+<linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0A060"/><stop offset="1" stop-color="#C2531F"/></linearGradient>
+<linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0B99B"/><stop offset="1" stop-color="#D98466"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8732F"/><stop offset="1" stop-color="#6E3112"/></linearGradient>
+<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E5236"/><stop offset="1" stop-color="#4C2F1D"/></linearGradient>
+<linearGradient id="wd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9764F"/><stop offset="1" stop-color="#7A4E31"/></linearGradient>
+<radialGradient id="bn" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#9A7055"/><stop offset="1" stop-color="#47301F"/></radialGradient>
+<linearGradient id="lf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9CF94"/><stop offset="1" stop-color="#6F8F4E"/></linearGradient>
+<radialGradient id="bu" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FFF4D6"/><stop offset="1" stop-color="#F2C46A"/></radialGradient>
+<radialGradient id="appbg" cx=".5" cy="0" r="1.1"><stop offset="0" stop-color="#9A6038"/><stop offset=".45" stop-color="#3A2618"/><stop offset="1" stop-color="#140D09"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity=".45"/></filter></defs><g filter="url(#sh)"><path d="M46 16c-3-9 1-13 5-14 1 6-1 10-5 14z" fill="url(#lf)"/><path d="M48 18c6-6 11-6 14-4-4 5-9 6-14 4z" fill="url(#lf)"/><path d="M45 17c-7-3-9-8-8-12 6 1 9 6 8 12z" fill="url(#lf)"/>
+<path d="M37 17c7-3 13 3 10 10L19 56c-3 3-8-1-6-5z" fill="url(#or)"/><g stroke="#A9471A" stroke-width="1.6" stroke-linecap="round"><path d="M30 26l5 3M24 36l5 3M19 46l4 2.5"/></g><path d="M37 20c-3 1-6 5-9 10" stroke="#fff" stroke-width="2" opacity=".3" stroke-linecap="round" fill="none"/></g></svg>
