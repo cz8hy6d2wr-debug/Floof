@@ -1518,7 +1518,103 @@ enum GardenRenderer {
                 l.rotate(by: .radians(d.x * 60 + d.y * 20))
                 l.translateBy(x: 0, y: 12)
             }
-            decorShape(&l, kind: d.kind, time: time, seed: d.kind == .weidenball || d.kind == .snackball ? 7 : Int(d.x * 1000))
+            if d.kind.isTree {
+                treeShape(&l, kind: d.kind, growth: CGFloat(d.growth), season: game.season, time: time,
+                          seed: d.id.uuidString.utf8.reduce(7) { ($0 &* 31 &+ Int($1)) & 0xFFFF })
+            } else {
+                decorShape(&l, kind: d.kind, time: time, seed: d.kind == .weidenball || d.kind == .snackball ? 7 : Int(d.x * 1000))
+            }
+        }
+    }
+
+    /// Ein gepflanzter Baum: Setzling mit Stützpfahl, der zum großen Baum heranwächst – mit Jahreszeiten.
+    static func treeShape(_ ctx: inout GraphicsContext, kind: DecorKind, growth g: CGFloat, season: Season, time: Double, seed: Int) {
+        let birch = kind == .birke
+        let h = 14 + 92 * g                       // Stammhöhe bis zur Krone
+        let cr = 8 + 40 * g                       // Kronenradius
+        let tw = 1.6 + 5.4 * g                    // Stammdicke
+        ctx.fill(Path(ellipseIn: CGRect(x: -cr * 1.1, y: -4, width: cr * 2.2, height: 9)), with: .color(.black.opacity(0.18)))
+        // Stamm
+        var trunk = Path()
+        trunk.move(to: CGPoint(x: -tw, y: 0)); trunk.addLine(to: CGPoint(x: -tw * 0.55, y: -h))
+        trunk.addLine(to: CGPoint(x: tw * 0.55, y: -h)); trunk.addLine(to: CGPoint(x: tw, y: 0)); trunk.closeSubpath()
+        let bark = birch ? Color(hex: 0xEDEAE2) : Color(hex: 0x6B4A30)
+        ctx.fill(trunk, with: .linearGradient(Gradient(colors: [bark, mix(bark, .black, 0.35)]), startPoint: CGPoint(x: -tw, y: 0), endPoint: CGPoint(x: tw, y: 0)))
+        if birch {
+            var marks = Path()
+            for k in 0..<Int(4 + 6 * g) {
+                let y = -h * (0.1 + 0.85 * hash(seed, k, 81))
+                marks.addRect(CGRect(x: -tw * 0.6, y: y, width: tw * (0.4 + hash(seed, k, 82) * 0.6), height: 1.2))
+            }
+            ctx.fill(marks, with: .color(Color(hex: 0x2A2622).opacity(0.75)))
+        }
+        // Setzling: Stützpfahl mit Band
+        if g < 0.35 {
+            ctx.fill(Path(CGRect(x: tw + 2, y: -h - 6, width: 2, height: h + 6)), with: .color(Color(hex: 0xA77B4F)))
+            ctx.fill(Path(CGRect(x: -tw, y: -h * 0.6, width: tw * 2 + 4, height: 1.6)), with: .color(Color(hex: 0x7FA34A)))
+        }
+        let sway = CGFloat(sin(time * 0.9 + Double(seed))) * 1.2 * g
+        let center = CGPoint(x: sway, y: -h - cr * 0.55)
+        // Äste
+        var branches = Path()
+        for k in 0..<5 {
+            let side: CGFloat = k % 2 == 0 ? -1 : 1
+            let sy = -h * (0.55 + 0.1 * CGFloat(k))
+            branches.move(to: CGPoint(x: 0, y: sy))
+            branches.addQuadCurve(to: CGPoint(x: side * cr * (0.5 + 0.3 * hash(seed, k, 83)) + sway, y: sy - cr * (0.6 + 0.4 * hash(seed, k, 84))),
+                                  control: CGPoint(x: side * cr * 0.2, y: sy - cr * 0.3))
+        }
+        ctx.stroke(branches, with: .color(mix(bark, .black, birch ? 0.5 : 0.2)), style: StrokeStyle(lineWidth: max(0.8, tw * 0.45), lineCap: .round))
+        guard season != .winter || g < 0.1 else {
+            // Winter: kahl, nur feine Zweige
+            var twigs = Path()
+            for k in 0..<10 {
+                let a = Double(k) / 10 * .pi - .pi
+                twigs.move(to: CGPoint(x: center.x + CGFloat(cos(a)) * cr * 0.4, y: center.y + CGFloat(sin(a)) * cr * 0.3))
+                twigs.addLine(to: CGPoint(x: center.x + CGFloat(cos(a)) * cr * 0.95, y: center.y + CGFloat(sin(a)) * cr * 0.8))
+            }
+            ctx.stroke(twigs, with: .color(mix(bark, .black, 0.4).opacity(0.8)), lineWidth: 0.7)
+            return
+        }
+        // Laubfarben je Baum und Jahreszeit
+        let tones: [Color] = {
+            switch (kind, season) {
+            case (.birke, .herbst): return ([0x9A7A1E, 0xD9B02E, 0xF2D35A] as [UInt32]).map { Color(hex: $0) }
+            case (.kirschbaum, .herbst): return ([0x8A3A1E, 0xC9622C, 0xEB9A4A] as [UInt32]).map { Color(hex: $0) }
+            case (_, .herbst): return ([0x6B5A22, 0xA8832E, 0xD9B04A] as [UInt32]).map { Color(hex: $0) }
+            case (.birke, _): return ([0x5E8A3A, 0x86B04E, 0xB4D67A] as [UInt32]).map { Color(hex: $0) }
+            default: return ([0x2F5A26, 0x4A8236, 0x78AD4E] as [UInt32]).map { Color(hex: $0) }
+            }
+        }()
+        var layers = [Path(), Path(), Path()]
+        let dabs = Int(18 + 70 * g)
+        for k in 0..<dabs {
+            let u = hash(seed, k, 85) * 2 - 1, v = hash(seed, k, 86) * 2 - 1
+            guard u * u + v * v < 1 else { continue }
+            let px = center.x + u * cr * (birch ? 0.75 : 1), py = center.y + v * cr * (birch ? 1.15 : 0.85)
+            let light = -u * 0.6 - v * 1.0 + (hash(seed, k, 87) - 0.5) * 0.6
+            let idx = light > 0.5 ? 2 : (light > -0.2 ? 1 : 0)
+            let r = (2.2 + hash(seed, k, 88) * 2.6) * (0.6 + 0.4 * g)
+            layers[idx].addEllipse(in: CGRect(x: px - r, y: py - r * (birch ? 1.2 : 0.8), width: r * 2, height: r * (birch ? 2.4 : 1.6)))
+        }
+        for (i, p) in layers.enumerated() { ctx.fill(p, with: .color(tones[i])) }
+        // Blüten im Frühling, Äpfel ab Sommer
+        if g > 0.6 {
+            if season == .fruehling && kind != .birke {
+                var blossoms = Path()
+                for k in 0..<Int(30 * g) {
+                    let u = hash(seed, k, 89) * 2 - 1, v = hash(seed, k, 90) * 2 - 1
+                    guard u * u + v * v < 1 else { continue }
+                    blossoms.addEllipse(in: CGRect(x: center.x + u * cr - 1.6, y: center.y + v * cr * 0.85 - 1.6, width: 3.2, height: 3.2))
+                }
+                ctx.fill(blossoms, with: .color(kind == .kirschbaum ? Color(hex: 0xF7B6CB) : Color(hex: 0xFBE6EA)))
+            } else if kind == .apfelbaum && (season == .sommer || season == .herbst) && g >= 1 {
+                for k in 0..<9 {
+                    let u = hash(seed, k, 91) * 1.6 - 0.8, v = hash(seed, k, 92) * 1.4 - 0.4
+                    ctx.fill(Path(ellipseIn: CGRect(x: center.x + u * cr - 2.6, y: center.y + v * cr * 0.8 - 2.6, width: 5.2, height: 5.2)),
+                             with: .color(Color(hex: 0xD03A2E)))
+                }
+            }
         }
     }
 
@@ -1844,6 +1940,9 @@ enum GardenRenderer {
             for k in 0..<6 where k % 2 == 0 {
                 ctx.fill(Path(CGRect(x: bar.minX + CGFloat(k) * 8, y: bar.minY, width: 8, height: 4)), with: .color(Color(hex: 0xC8343A)))
             }
+        case .apfelbaum, .kirschbaum, .birke:
+            // im Shop: ausgewachsen, Sommer
+            treeShape(&ctx, kind: kind, growth: 1, season: .sommer, time: time, seed: seed)
         case .heuraufe:
             ctx.fill(ellipse(0, 0, 50, 9), with: .color(shadow))
             ctx.fill(Path(roundedRect: CGRect(x: -22, y: -40, width: 44, height: 40), cornerRadius: 3), with: .color(Color(hex: 0xB98A5A)))

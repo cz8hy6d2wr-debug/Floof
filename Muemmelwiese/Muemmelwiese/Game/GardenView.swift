@@ -951,7 +951,7 @@ struct DecorPortrait: View {
 
     var body: some View {
         Canvas { ctx, sz in
-            let s = sz.width / (kind == .teich || kind == .feenring || kind == .tunnel ? 118 : 74)
+            let s = sz.width / (kind.isTree ? 150 : (kind == .teich || kind == .feenring || kind == .tunnel ? 118 : 74))
             ctx.translateBy(x: sz.width / 2, y: sz.height * 0.86)
             ctx.scaleBy(x: s, y: s)
             GardenRenderer.decorShape(&ctx, kind: kind, time: 0, seed: 7)

@@ -692,7 +692,7 @@ final class GardenGame {
                 r.energy = min(100, r.energy + 0.3 * dt)
             } else {
                 r.energy = max(0, r.energy - (p == .verschlafen ? 0.016 : 0.01) * dt * (isTwilight ? 0.6 : 1) * (isSiesta ? 1.5 : 1))
-                if isHot, !save.decor.contains(where: { [.busch, .teich, .tunnel].contains($0.kind) && hypot($0.x - r.x, $0.y - r.y) < 0.15 }) {
+                if isHot, !save.decor.contains(where: { ([.busch, .teich, .tunnel].contains($0.kind) || ($0.kind.isTree && $0.growth > 0.5)) && hypot($0.x - r.x, $0.y - r.y) < 0.15 }) {
                     r.mood = max(0, r.mood - 0.01 * dt)   // Hitze ohne Schatten
                 }
             }
@@ -994,7 +994,7 @@ final class GardenGame {
             return
         }
         // Hitze: in den Schatten (Busch, Teich, Tunnel)
-        if isHot, roll < 0.5, let shade = save.decor.filter({ [.busch, .teich, .tunnel].contains($0.kind) }).randomElement() {
+        if isHot, roll < 0.5, let shade = save.decor.filter({ [.busch, .teich, .tunnel].contains($0.kind) || ($0.kind.isTree && $0.growth > 0.5) }).randomElement() {
             a.mode = .seekDecor
             a.decorID = shade.id
             let side: Double = r.x < shade.x ? -1 : 1
@@ -1607,6 +1607,33 @@ final class GardenGame {
             return
         }
 
+        // Baum antippen: Wachstum zeigen bzw. beim Apfelbaum einmal am Tag Zweige ernten
+        var treeIndex: Int?
+        if tool == .hand {
+            for (k, d) in save.decor.enumerated() where d.kind.isTree {
+                let c = screen(d.x, d.y), s = scale(atY: d.y)
+                let h = (20 + 120 * CGFloat(d.growth)) * s
+                if CGRect(x: c.x - 30 * s, y: c.y - h, width: 60 * s, height: h + 4 * s).contains(p) { treeIndex = k }
+            }
+        }
+        if let i = treeIndex {
+            let d = save.decor[i]
+            let sp = screen(d.x, d.y)
+            if d.growth < 1 {
+                floatLabel("\(d.kind.title): \(Int(d.growth * 100)) % gewachsen", at: CGPoint(x: sp.x, y: sp.y - 40))
+            } else if d.kind == .apfelbaum, d.harvested != Self.dayKey(), season != .winter {
+                save.decor[i].harvested = Self.dayKey()
+                inventory.zweige += 2
+                floatLabel("+2 Apfelzweige", at: CGPoint(x: sp.x, y: sp.y - 60))
+                burst(.petal, at: CGPoint(x: sp.x, y: sp.y - 60), count: 6, color: Color(hex: 0x8A5A3A))
+                notify.notificationOccurred(.success)
+                hudTick &+= 1
+            } else {
+                floatLabel(d.kind == .apfelbaum ? "Heute schon geerntet" : d.kind.title, at: CGPoint(x: sp.x, y: sp.y - 40))
+            }
+            light.impactOccurred()
+            return
+        }
         // Kaninhop-Hürde antippen → Parcours
         if tool == .hand {
             for d in save.decor where d.kind == .huerde {
@@ -1833,6 +1860,14 @@ final class GardenGame {
                 save.bed[i].wateredUntil = Date.now.addingTimeInterval(300)
             }
         }
+        // Junge Bäume gießen: jede Gießrunde lässt sie ein Stück schneller wachsen
+        for i in save.decor.indices where save.decor[i].kind.isTree && save.decor[i].growth < 1 {
+            let sp = screen(save.decor[i].x, save.decor[i].y)
+            if hypot(sp.x - p.x, sp.y - p.y) < 40 * unit, Double.random(in: 0...1) < 0.25 {
+                save.decor[i].boost = (save.decor[i].boost ?? 0) + 600
+                burst(.sparkle, at: CGPoint(x: sp.x, y: sp.y - 20), count: 1, color: Color(hex: 0xBFE58A))
+            }
+        }
         scare(at: p, moodLoss: 2)
     }
 
@@ -1861,7 +1896,8 @@ final class GardenGame {
             let c = screen(d.x, d.y)
             let s = scale(atY: d.y)
             let size: CGFloat = d.kind == .teich || d.kind == .feenring ? 52 : 34
-            let dist = hypot(p.x - c.x, (p.y - (c.y - 14 * s)) * 1.2)
+            let lift: CGFloat = d.kind.isTree ? 14 + 40 * CGFloat(d.growth) : 14
+            let dist = hypot(p.x - c.x, (p.y - (c.y - lift * s)) * (d.kind.isTree ? 0.6 : 1.2))
             if dist < size * s, best == nil || dist < best!.1 { best = (d.id, dist) }
         }
         return best?.0
@@ -1873,8 +1909,9 @@ final class GardenGame {
         save.decorStock[kind.rawValue] = save.stock(kind) - 1
         track(.deko)
         gainXP(3)
-        let d = GardenDecor(kind: kind, x: Double(p.x), y: Double(p.y))
+        let d = GardenDecor(kind: kind, x: Double(p.x), y: Double(p.y), planted: kind.isTree ? .now : nil)
         save.decor.append(d)
+        if kind.isTree { showBanner("\(kind.title) gepflanzt – in zwei Tagen ist er groß, Gießen hilft", symbol: "leaf.fill", duration: 4) }
         selectedDecorID = d.id
         burst(.sparkle, at: screen(d.x, d.y), count: 8, color: .white)
         light.impactOccurred()
@@ -2489,6 +2526,10 @@ final class GardenGame {
         for i in s.rabbits.indices where !s.rabbits[i].isVisitor {
             s.rabbits[i].joined = Date.now.addingTimeInterval(-3600)
         }
+        // Bäume: ein großer Apfelbaum, eine halb gewachsene Birke und ein junger Kirsch-Setzling
+        s.decor.append(GardenDecor(kind: .apfelbaum, x: 0.86, y: 0.3, planted: Date.now.addingTimeInterval(-3 * 86_400)))
+        s.decor.append(GardenDecor(kind: .birke, x: 0.12, y: 0.62, planted: Date.now.addingTimeInterval(-86_400)))
+        s.decor.append(GardenDecor(kind: .kirschbaum, x: 0.9, y: 0.66, planted: Date.now.addingTimeInterval(-20_000)))
         // Für die Bildschirmfotos: ein verfilztes und ein frisch gebürstetes Kaninchen
         if GardenDemo.screen == "fell", s.rabbits.count > 1 { s.rabbits[0].coat = 12; s.rabbits[1].coat = 100 }
         // Innengehege mit Ausstattung; für das Bildschirmfoto wärmen sich zwei gerade auf

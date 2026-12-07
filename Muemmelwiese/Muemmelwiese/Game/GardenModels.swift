@@ -509,7 +509,13 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
     case weidenball, snackball, kartonburg, buddelkiste, holzbruecke, huerde
     // Fest-Deko
     case osternest, eierbaum, kuerbislaterne, strohballen, weihnachtsbaum, schneemann
+    // Bäume zum Pflanzen – wachsen über zwei Tage
+    case apfelbaum, kirschbaum, birke
     var id: String { rawValue }
+
+    var isTree: Bool { self == .apfelbaum || self == .kirschbaum || self == .birke }
+    /// Zwei Tage echte Zeit vom Setzling bis zum großen Baum (Gießen beschleunigt)
+    static let treeGrowTime: Double = 2 * 86_400
 
     /// Zu welchem Fest es gehört (nur dann erhältlich).
     var event: GardenEvent? {
@@ -552,6 +558,9 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .buddelkiste: "Buddelkiste"
         case .holzbruecke: "Holzbrücke"
         case .huerde: "Kaninhop-Hürde"
+        case .apfelbaum: "Apfelbaum"
+        case .kirschbaum: "Kirschbaum"
+        case .birke: "Birke"
         case .osternest: "Osternest"
         case .eierbaum: "Ostereierbaum"
         case .kuerbislaterne: "Kürbislaterne"
@@ -581,6 +590,9 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .buddelkiste: "Kiste voll Erde und Sand – endlich richtig buddeln."
         case .holzbruecke: "Gebogene Brücke zum Drüberhoppeln und Drunterliegen."
         case .huerde: "Kleine Sporthürde – sportliche Kaninchen springen von selbst drüber. Antippen öffnet den Parcours."
+        case .apfelbaum: "Wächst in zwei Tagen vom Setzling zum Baum. Blüht im Frühling, trägt Äpfel – und einmal am Tag gibt es Apfelzweige."
+        case .kirschbaum: "Wächst in zwei Tagen zum Baum. Im Frühling ein rosa Blütenmeer, im Herbst orange."
+        case .birke: "Wächst in zwei Tagen zum Baum. Weißer Stamm, leichtes Laub, im Herbst goldgelb."
         case .osternest: "Ein Nest aus Heu mit bunten Eiern – zum Reinkuscheln."
         case .eierbaum: "Ein Strauch mit bemalten Eiern. Sieht nach Frühling aus."
         case .kuerbislaterne: "Leuchtet nachts gemütlich orange."
@@ -610,6 +622,9 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .buddelkiste: 50
         case .holzbruecke: 48
         case .huerde: 45
+        case .apfelbaum: 120
+        case .kirschbaum: 150
+        case .birke: 90
         case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 0
         }
     }
@@ -635,6 +650,9 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .buddelkiste: 7
         case .holzbruecke: 6
         case .huerde: 4
+        case .apfelbaum: 8
+        case .kirschbaum: 10
+        case .birke: 7
         case .osternest, .kuerbislaterne, .schneemann: 6
         case .eierbaum, .strohballen, .weihnachtsbaum: 10
         }
@@ -660,6 +678,9 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
         case .buddelkiste: "square.dashed.inset.filled"
         case .holzbruecke: "rectangle.split.3x1.fill"
         case .huerde: "figure.run"
+        case .apfelbaum: "tree.fill"
+        case .kirschbaum: "camera.macro"
+        case .birke: "tree"
         case .osternest: "oval.portrait.fill"
         case .eierbaum: "tree.fill"
         case .kuerbislaterne: "flame.fill"
@@ -670,7 +691,7 @@ enum DecorKind: String, Codable, CaseIterable, Identifiable {
     }
 
     /// Wie oft man es besitzen kann.
-    var limit: Int { self == .feenring || self == .teich || self == .weihnachtsbaum ? 1 : (event != nil ? 3 : 4) }
+    var limit: Int { self == .feenring || self == .teich || self == .weihnachtsbaum ? 1 : (event != nil || isTree ? 3 : 4) }
 }
 
 struct GardenDecor: Codable, Identifiable, Hashable {
@@ -678,6 +699,17 @@ struct GardenDecor: Codable, Identifiable, Hashable {
     var kind: DecorKind
     var x: Double
     var y: Double
+    /// Bäume: wann gepflanzt, wie viel Gießen ihnen geschenkt hat (Sekunden) und wann zuletzt geerntet
+    var planted: Date?
+    var boost: Double?
+    var harvested: String?
+
+    /// Wie groß ein Baum schon ist (0 = Setzling, 1 = ausgewachsen). Andere Deko ist immer 1.
+    var growth: Double {
+        guard kind.isTree else { return 1 }
+        guard let planted else { return 1 }
+        return min(1, (Date.now.timeIntervalSince(planted) + (boost ?? 0)) / DecorKind.treeGrowTime)
+    }
 }
 
 enum HomeStyle: String, Codable, CaseIterable, Identifiable {

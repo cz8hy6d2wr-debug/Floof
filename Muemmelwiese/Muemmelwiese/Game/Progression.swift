@@ -73,6 +73,9 @@ extension DecorKind {
         case .buddelkiste: 3
         case .holzbruecke: 4
         case .huerde: 3
+        case .birke: 2
+        case .apfelbaum: 3
+        case .kirschbaum: 4
         case .osternest, .eierbaum, .kuerbislaterne, .strohballen, .weihnachtsbaum, .schneemann: 1
         }
     }
