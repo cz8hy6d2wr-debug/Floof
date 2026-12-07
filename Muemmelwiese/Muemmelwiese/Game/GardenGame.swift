@@ -1465,6 +1465,8 @@ final class GardenGame {
             draggingDecorID = decorID(at: p)
             if let id = draggingDecorID { selectedDecorID = id; placing = nil }
         }
+        // Mit der Hand: Deko und Spielzeug einfach anfassen und ziehen (wenn kein Kaninchen darunter ist)
+        if tool == .hand, pettingID == nil { draggingDecorID = decorID(at: p) }
         if tool == .maeher || tool == .giesskanne {
             toolPoint = p
             applyTool(from: p, to: p)
@@ -1480,6 +1482,12 @@ final class GardenGame {
             applyTool(from: last, to: p)
         case .hand:
             if let id = pettingID { pet(id, distance: hypot(p.x - last.x, p.y - last.y), at: p) }
+            else if let id = draggingDecorID, let start = touchStart, hypot(p.x - start.x, p.y - start.y) > 10,
+                    let i = save.decor.firstIndex(where: { $0.id == id }) {
+                let w = clampToLawn(world(p))
+                save.decor[i].x = Double(w.x)
+                save.decor[i].y = Double(w.y)
+            }
         case .futter, .foto:
             break
         case .buerste:

@@ -377,8 +377,8 @@ enum GardenRenderer {
         var k = seed
         while x < width + 30 * unit {
             let kind = hash(k, 61)
-            let h = (34 + hash(k, 62) * 26) * unit
-            let w = (20 + hash(k, 63) * 14) * unit
+            let h = (46 + hash(k, 62) * 32) * unit
+            let w = (24 + hash(k, 63) * 16) * unit
             // Schatten am Fuß
             l.fill(Path(ellipseIn: CGRect(x: x - w * 0.7, y: base - 2 * unit, width: w * 1.4, height: 5 * unit)),
                    with: .color(.black.opacity(0.18 * Double(1 - hazeAmount))))

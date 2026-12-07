@@ -148,13 +148,13 @@ struct GuideCard: View {
                 Button { withAnimation(.snappy) { expanded.toggle() } } label: {
                     HStack(spacing: 10) {
                         Image(systemName: step.symbol)
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                            .frame(width: 30, height: 30)
+                            .font(.caption.weight(.semibold)).foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
                             .background(MTheme.carrotDeep, in: .circle)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Schritt \(step.rawValue + 1) von \(GuideStep.allCases.count) · +\(step.reward) ★")
                                 .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                            Text(step.title).font(.footnote.weight(.semibold))
+                            Text(step.title).font(.caption.weight(.semibold))
                                 .lineLimit(expanded ? 3 : 1).minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 0)
@@ -175,7 +175,7 @@ struct GuideCard: View {
                     }
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 8)
+            .padding(.horizontal, 10).padding(.vertical, 6)
             .linen(in: .rect(cornerRadius: 18))
             .accessibilityElement(children: .contain)
         }

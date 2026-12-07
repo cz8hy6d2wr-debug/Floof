@@ -26,6 +26,8 @@ struct GardenView: View {
     @State private var showsMap = GardenDemo.isActive && GardenDemo.screen == "map"
     @State private var showsCarePlan = GardenDemo.isActive && GardenDemo.screen == "careplan"
     @State private var showsBaumarkt = false
+    /// Zen-Modus: alles ausgeblendet außer der Wiese
+    @State private var zen = false
     @State private var showsEvent = GardenDemo.isActive && GardenDemo.screen == "event"
     /// Faltbares iPhone aufgeklappt (Innendisplay ~4:3): Bedienung links und rechts vom Falz.
     @State private var unfolded = false
@@ -69,7 +71,8 @@ struct GardenView: View {
             .ignoresSafeArea()
             .accessibilityLabel("Mümmelwiese mit \(game.residents.count) Kaninchen")
 
-            hud
+            // Zen-Modus: nur die Wiese und ein kleiner Knopf zum Zurückkehren
+            if zen { zenButton } else { hud }
 
             if showsSplash {
                 SplashView()
@@ -298,13 +301,36 @@ struct GardenView: View {
         }
     }
 
+    /// Im Zen-Modus bleibt nur dieser kleine Knopf – oben rechts, halb durchsichtig.
+    private var zenButton: some View {
+        VStack {
+            HStack {
+                Spacer()
+                Button { withAnimation(.easeInOut(duration: 0.35)) { zen = false } } label: {
+                    Image(systemName: "leaf.fill").font(.footnote.weight(.semibold)).frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .linen(in: .circle)
+                .opacity(0.8)
+                .accessibilityLabel("Zen-Modus beenden")
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .transition(.opacity)
+    }
+
     @ViewBuilder private var bannerView: some View {
         if let banner = game.banner {
             Label(banner.text, systemImage: banner.symbol)
-                .font(.subheadline.weight(.semibold))
+                .font(.footnote.weight(.medium))
+                .imageScale(.small)
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
                 .multilineTextAlignment(.leading)
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .linen(in: .capsule)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .linen(in: .rect(cornerRadius: 14))
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .id(banner.id)
         }
@@ -372,6 +398,17 @@ struct GardenView: View {
             .buttonStyle(.plain)
             .linen(in: .circle)
             .accessibilityLabel("Menü: Shop und Spielstand")
+
+            Button {
+                game.tool = .hand
+                game.selectedID = nil
+                withAnimation(.easeInOut(duration: 0.35)) { zen = true }
+            } label: {
+                Image(systemName: "leaf").font(.headline).frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .linen(in: .circle)
+            .accessibilityLabel("Zen-Modus: nur die Wiese")
 
             Spacer(minLength: 0)
             // Passt die volle Leiste nicht, nimmt sie eine engere Fassung – sie wird nie breiter als der Platz.
